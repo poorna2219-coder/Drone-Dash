@@ -342,6 +342,8 @@
     collectibles = [];
     particles = [];
     finishLineX = null;
+    keys.up = keys.down = keys.left = keys.right = false;
+    lastTime = 0;
     updateHUD();
   }
 
@@ -366,49 +368,6 @@
       batteryDisplay.className = "hud-value health-mid";
       batteryFill.className = "battery-fill";
       batteryFill.style.background = "var(--amber)";
-    } else if (env.isDesert) {
-      // Desert mountains & sand dunes
-      ctx.fillStyle = "#5c2808";
-      for (const b of bgBuildings) {
-        ctx.beginPath();
-        ctx.moveTo(b.x - 20, H);
-        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
-        ctx.lineTo(b.x + b.w + 20, H);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
-      ctx.fillStyle = "#14532d";
-      for (let i = 0; i < bgBuildings.length; i += 3) {
-        const cx = bgBuildings[i].x + 12;
-        ctx.fillRect(cx, H - 56, 6, 30);
-        ctx.fillRect(cx - 6, H - 46, 6, 4);
-        ctx.fillRect(cx + 6, H - 42, 6, 4);
-      }
-    } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
-      for (let i = 0; i < bgBuildings.length; i += 2) {
-        const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
-        ctx.fill();
-        ctx.fillStyle = "#00f0ff";
-        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
-      }
-      // Glowing portal in the distance
-      ctx.save();
-      ctx.strokeStyle = "#c084fc";
-      ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
     } else {
       batteryDisplay.className = "hud-value health-low";
       batteryFill.className = "battery-fill low";
@@ -424,49 +383,6 @@
     if (drone.dashCooldown <= 0) {
       boostDisplay.textContent = "READY";
       boostDisplay.className = "hud-value shield-on";
-    } else if (env.isDesert) {
-      // Desert mountains & sand dunes
-      ctx.fillStyle = "#5c2808";
-      for (const b of bgBuildings) {
-        ctx.beginPath();
-        ctx.moveTo(b.x - 20, H);
-        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
-        ctx.lineTo(b.x + b.w + 20, H);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
-      ctx.fillStyle = "#14532d";
-      for (let i = 0; i < bgBuildings.length; i += 3) {
-        const cx = bgBuildings[i].x + 12;
-        ctx.fillRect(cx, H - 56, 6, 30);
-        ctx.fillRect(cx - 6, H - 46, 6, 4);
-        ctx.fillRect(cx + 6, H - 42, 6, 4);
-      }
-    } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
-      for (let i = 0; i < bgBuildings.length; i += 2) {
-        const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
-        ctx.fill();
-        ctx.fillStyle = "#00f0ff";
-        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
-      }
-      // Glowing portal in the distance
-      ctx.save();
-      ctx.strokeStyle = "#c084fc";
-      ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
     } else {
       const secs = (drone.dashCooldown / 60).toFixed(1);
       boostDisplay.textContent = `${secs}s`;
@@ -513,50 +429,7 @@
           oscillate: false,
           oscPhase: 0,
         });
-      } else if (env.isDesert) {
-      // Desert mountains & sand dunes
-      ctx.fillStyle = "#5c2808";
-      for (const b of bgBuildings) {
-        ctx.beginPath();
-        ctx.moveTo(b.x - 20, H);
-        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
-        ctx.lineTo(b.x + b.w + 20, H);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
-      ctx.fillStyle = "#14532d";
-      for (let i = 0; i < bgBuildings.length; i += 3) {
-        const cx = bgBuildings[i].x + 12;
-        ctx.fillRect(cx, H - 56, 6, 30);
-        ctx.fillRect(cx - 6, H - 46, 6, 4);
-        ctx.fillRect(cx + 6, H - 42, 6, 4);
-      }
-    } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
-      for (let i = 0; i < bgBuildings.length; i += 2) {
-        const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
-        ctx.fill();
-        ctx.fillStyle = "#00f0ff";
-        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
-      }
-      // Glowing portal in the distance
-      ctx.save();
-      ctx.strokeStyle = "#c084fc";
-      ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    } else {
+      } else {
         obstacles.push({
           kind: "platform",
           x: W + 50,
@@ -612,49 +485,6 @@
         vy: (1.5 + Math.random() * 1.4) * (Math.random() < 0.5 ? 1 : -1),
         passed: false,
       });
-    } else if (env.isDesert) {
-      // Desert mountains & sand dunes
-      ctx.fillStyle = "#5c2808";
-      for (const b of bgBuildings) {
-        ctx.beginPath();
-        ctx.moveTo(b.x - 20, H);
-        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
-        ctx.lineTo(b.x + b.w + 20, H);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
-      ctx.fillStyle = "#14532d";
-      for (let i = 0; i < bgBuildings.length; i += 3) {
-        const cx = bgBuildings[i].x + 12;
-        ctx.fillRect(cx, H - 56, 6, 30);
-        ctx.fillRect(cx - 6, H - 46, 6, 4);
-        ctx.fillRect(cx + 6, H - 42, 6, 4);
-      }
-    } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
-      for (let i = 0; i < bgBuildings.length; i += 2) {
-        const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
-        ctx.fill();
-        ctx.fillStyle = "#00f0ff";
-        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
-      }
-      // Glowing portal in the distance
-      ctx.save();
-      ctx.strokeStyle = "#c084fc";
-      ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
     } else {
       // Electric Hazard
       obstacles.push({
@@ -882,8 +712,18 @@
       if (state === "playing") e.preventDefault();
       keys.down = true;
     }
-    if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
-    if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+    if (e.code === "ArrowLeft" || e.code === "KeyA") {
+      if (state === "playing") e.preventDefault();
+      keys.left = true;
+    }
+    if (e.code === "ArrowRight" || e.code === "KeyD") {
+      if (state === "playing") e.preventDefault();
+      keys.right = true;
+    }
+  });
+
+  window.addEventListener("blur", () => {
+    keys.up = keys.down = keys.left = keys.right = false;
   });
 
   window.addEventListener("keyup", (e) => {
@@ -1000,49 +840,6 @@
       }
     } else if (keys.down) {
       drone.vy += accel * dt;
-    } else if (env.isDesert) {
-      // Desert mountains & sand dunes
-      ctx.fillStyle = "#5c2808";
-      for (const b of bgBuildings) {
-        ctx.beginPath();
-        ctx.moveTo(b.x - 20, H);
-        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
-        ctx.lineTo(b.x + b.w + 20, H);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
-      ctx.fillStyle = "#14532d";
-      for (let i = 0; i < bgBuildings.length; i += 3) {
-        const cx = bgBuildings[i].x + 12;
-        ctx.fillRect(cx, H - 56, 6, 30);
-        ctx.fillRect(cx - 6, H - 46, 6, 4);
-        ctx.fillRect(cx + 6, H - 42, 6, 4);
-      }
-    } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
-      for (let i = 0; i < bgBuildings.length; i += 2) {
-        const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
-        ctx.fill();
-        ctx.fillStyle = "#00f0ff";
-        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
-      }
-      // Glowing portal in the distance
-      ctx.save();
-      ctx.strokeStyle = "#c084fc";
-      ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
     } else {
       drone.vy *= Math.pow(friction, dt);
     }
@@ -1051,64 +848,8 @@
       drone.vx -= accel * dt;
     } else if (keys.right) {
       drone.vx += accel * dt;
-    } else if (env.isDesert) {
-      // Desert mountains & sand dunes
-      ctx.fillStyle = "#5c2808";
-      for (const b of bgBuildings) {
-        ctx.beginPath();
-        ctx.moveTo(b.x - 20, H);
-        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
-        ctx.lineTo(b.x + b.w + 20, H);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
-      ctx.fillStyle = "#14532d";
-      for (let i = 0; i < bgBuildings.length; i += 3) {
-        const cx = bgBuildings[i].x + 12;
-        ctx.fillRect(cx, H - 56, 6, 30);
-        ctx.fillRect(cx - 6, H - 46, 6, 4);
-        ctx.fillRect(cx + 6, H - 42, 6, 4);
-      }
-    } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
-      for (let i = 0; i < bgBuildings.length; i += 2) {
-        const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
-        ctx.fill();
-        ctx.fillStyle = "#00f0ff";
-        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
-      }
-      // Glowing portal in the distance
-      ctx.save();
-      ctx.strokeStyle = "#c084fc";
-      ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
     } else {
       drone.vx *= Math.pow(friction, dt);
-    }
-
-    // Stronger wind gusts in Mountain Flight (Level 2) & Desert Storm (Level 4)
-    if (currentLevel === "level2") {
-      const windX = Math.sin(frameCount * 0.03) * 0.14;
-      const windY = Math.cos(frameCount * 0.045) * 0.08;
-      drone.vx += windX * dt;
-      drone.vy += windY * dt;
-    } else if (currentLevel === "level4") {
-      const windX = Math.sin(frameCount * 0.045) * 0.24 - 0.08;
-      const windY = Math.cos(frameCount * 0.06) * 0.16;
-      drone.vx += windX * dt;
-      drone.vy += windY * dt;
     }
 
     drone.vx = Math.max(-maxVel, Math.min(maxVel, drone.vx));
@@ -1237,50 +978,7 @@
           score += 15;
           playTone(740, 0.14, "sine", 0.12);
           spawnParticles(c.x, c.y, "#00ff9d", 14);
-        } else if (env.isDesert) {
-      // Desert mountains & sand dunes
-      ctx.fillStyle = "#5c2808";
-      for (const b of bgBuildings) {
-        ctx.beginPath();
-        ctx.moveTo(b.x - 20, H);
-        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
-        ctx.lineTo(b.x + b.w + 20, H);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
-      ctx.fillStyle = "#14532d";
-      for (let i = 0; i < bgBuildings.length; i += 3) {
-        const cx = bgBuildings[i].x + 12;
-        ctx.fillRect(cx, H - 56, 6, 30);
-        ctx.fillRect(cx - 6, H - 46, 6, 4);
-        ctx.fillRect(cx + 6, H - 42, 6, 4);
-      }
-    } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
-      for (let i = 0; i < bgBuildings.length; i += 2) {
-        const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
-        ctx.fill();
-        ctx.fillStyle = "#00f0ff";
-        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
-      }
-      // Glowing portal in the distance
-      ctx.save();
-      ctx.strokeStyle = "#c084fc";
-      ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    } else {
+        } else {
           coins += 1;
           battery = Math.min(100, battery + 8);
           score += 25;
@@ -1658,50 +1356,7 @@
         ctx.fillRect(c.x - 8, c.y - 11, 16, 22);
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(c.x - 4, c.y - 14, 8, 3);
-      } else if (env.isDesert) {
-      // Desert mountains & sand dunes
-      ctx.fillStyle = "#5c2808";
-      for (const b of bgBuildings) {
-        ctx.beginPath();
-        ctx.moveTo(b.x - 20, H);
-        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
-        ctx.lineTo(b.x + b.w + 20, H);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = "#92400e";
-      ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
-      ctx.fillStyle = "#14532d";
-      for (let i = 0; i < bgBuildings.length; i += 3) {
-        const cx = bgBuildings[i].x + 12;
-        ctx.fillRect(cx, H - 56, 6, 30);
-        ctx.fillRect(cx - 6, H - 46, 6, 4);
-        ctx.fillRect(cx + 6, H - 42, 6, 4);
-      }
-    } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
-      for (let i = 0; i < bgBuildings.length; i += 2) {
-        const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
-        ctx.fill();
-        ctx.fillStyle = "#00f0ff";
-        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
-      }
-      // Glowing portal in the distance
-      ctx.save();
-      ctx.strokeStyle = "#c084fc";
-      ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    } else {
+      } else {
         ctx.beginPath();
         ctx.arc(c.x, c.y, pulseR, 0, Math.PI * 2);
         ctx.fillStyle = "#ffb800";
