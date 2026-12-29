@@ -68,8 +68,8 @@
       env: { skyTop: "#070312", skyBottom: "#1b0b3b", building: "#0e0621", isNeonCity: true },
     },
     level4: {
-      num: 4, label: "HYPER VORTEX", baseSpeed: 5.6, maxSpeed: 10.5, gapBase: 165, oscChance: 0.55, targetScore: 700,
-      env: { skyTop: "#17040e", skyBottom: "#360a1f", building: "#260716" },
+      num: 4, label: "DESERT STORM", baseSpeed: 5.8, maxSpeed: 10.8, gapBase: 144, oscChance: 0.62, targetScore: 700,
+      env: { skyTop: "#451a03", skyBottom: "#b45309", building: "#78350f", isDesert: true },
     },
     level5: {
       num: 5, label: "OMEGA CORE", baseSpeed: 6.2, maxSpeed: 11.8, gapBase: 152, oscChance: 0.7, targetScore: 900,
@@ -293,6 +293,27 @@
       batteryDisplay.className = "hud-value health-mid";
       batteryFill.className = "battery-fill";
       batteryFill.style.background = "var(--amber)";
+    } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
     } else {
       batteryDisplay.className = "hud-value health-low";
       batteryFill.className = "battery-fill low";
@@ -308,6 +329,27 @@
     if (drone.dashCooldown <= 0) {
       boostDisplay.textContent = "READY";
       boostDisplay.className = "hud-value shield-on";
+    } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
     } else {
       const secs = (drone.dashCooldown / 60).toFixed(1);
       boostDisplay.textContent = `${secs}s`;
@@ -354,7 +396,28 @@
           oscillate: false,
           oscPhase: 0,
         });
-      } else {
+      } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
+    } else {
         obstacles.push({
           kind: "platform",
           x: W + 50,
@@ -410,6 +473,27 @@
         vy: (1.5 + Math.random() * 1.4) * (Math.random() < 0.5 ? 1 : -1),
         passed: false,
       });
+    } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
     } else {
       // Electric Hazard
       obstacles.push({
@@ -686,6 +770,27 @@
       }
     } else if (keys.down) {
       drone.vy += accel * dt;
+    } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
     } else {
       drone.vy *= Math.pow(friction, dt);
     }
@@ -694,14 +799,40 @@
       drone.vx -= accel * dt;
     } else if (keys.right) {
       drone.vx += accel * dt;
+    } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
     } else {
       drone.vx *= Math.pow(friction, dt);
     }
 
-    // Stronger wind gusts in Mountain Flight (Level 2)
+    // Stronger wind gusts in Mountain Flight (Level 2) & Desert Storm (Level 4)
     if (currentLevel === "level2") {
       const windX = Math.sin(frameCount * 0.03) * 0.14;
       const windY = Math.cos(frameCount * 0.045) * 0.08;
+      drone.vx += windX * dt;
+      drone.vy += windY * dt;
+    } else if (currentLevel === "level4") {
+      const windX = Math.sin(frameCount * 0.045) * 0.24 - 0.08;
+      const windY = Math.cos(frameCount * 0.06) * 0.16;
       drone.vx += windX * dt;
       drone.vy += windY * dt;
     }
@@ -831,7 +962,28 @@
           score += 15;
           playTone(740, 0.14, "sine", 0.12);
           spawnParticles(c.x, c.y, "#00ff9d", 14);
-        } else {
+        } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
+    } else {
           coins += 1;
           battery = Math.min(100, battery + 8);
           score += 25;
@@ -1022,6 +1174,27 @@
         ctx.arc(c.x + c.r * 1.6, c.y, c.r * 0.75, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
     } else {
       ctx.fillStyle = env.building;
       for (const b of bgBuildings) {
@@ -1137,7 +1310,28 @@
         ctx.fillRect(c.x - 8, c.y - 11, 16, 22);
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(c.x - 4, c.y - 14, 8, 3);
-      } else {
+      } else if (env.isDesert) {
+      // Desert mountains & sand dunes
+      ctx.fillStyle = "#5c2808";
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 20, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h * 0.85);
+        ctx.lineTo(b.x + b.w + 20, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(0, H - 28, W, 28);
+      // Cacti silhouettes
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < bgBuildings.length; i += 3) {
+        const cx = bgBuildings[i].x + 12;
+        ctx.fillRect(cx, H - 56, 6, 30);
+        ctx.fillRect(cx - 6, H - 46, 6, 4);
+        ctx.fillRect(cx + 6, H - 42, 6, 4);
+      }
+    } else {
         ctx.beginPath();
         ctx.arc(c.x, c.y, pulseR, 0, Math.PI * 2);
         ctx.fillStyle = "#ffb800";
@@ -1196,6 +1390,12 @@
       ctx.textAlign = "center";
       ctx.fillText("⚠ LOW BATTERY — COLLECT BATTERY PACKS", W / 2, 34);
       ctx.restore();
+    }
+
+    if (state === "playing" && currentLevel === "level4") {
+      // Dust storm reduced visibility haze
+      ctx.fillStyle = `rgba(217, 119, 6, ${0.18 + Math.sin(frameCount * 0.04) * 0.06})`;
+      ctx.fillRect(0, 0, W, H);
     }
 
     if (damageFlash > 0) {
