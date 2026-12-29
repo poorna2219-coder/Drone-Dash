@@ -38,6 +38,11 @@
   const btnResume = document.getElementById("btnResume");
   const btnPauseRestart = document.getElementById("btnPauseRestart");
   const btnPauseHome = document.getElementById("btnPauseHome");
+  const levelCompleteOverlay = document.getElementById("levelCompleteOverlay");
+  const levelCompleteMsg = document.getElementById("levelCompleteMsg");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const replayLevelBtn = document.getElementById("replayLevelBtn");
+  const levelCompleteHomeBtn = document.getElementById("levelCompleteHomeBtn");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const restartBtn = document.getElementById("restartBtn");
   const finalScoreEl = document.getElementById("finalScore");
@@ -47,15 +52,32 @@
   const W = canvas.width;
   const H = canvas.height;
   const BEST_KEY = "drone_dash_best_score";
+  const UNLOCK_KEY = "drone_dash_unlocked_level";
 
   const LEVELS = {
-    level1: { label: "NEON SKYLINE", baseSpeed: 3.8, maxSpeed: 7.5, gapBase: 195, oscChance: 0.15 },
-    level2: { label: "CYBER STORM", baseSpeed: 4.4, maxSpeed: 8.5, gapBase: 185, oscChance: 0.28 },
-    level3: { label: "PULSE GRID", baseSpeed: 5.0, maxSpeed: 9.5, gapBase: 175, oscChance: 0.42 },
-    level4: { label: "HYPER VORTEX", baseSpeed: 5.6, maxSpeed: 10.5, gapBase: 165, oscChance: 0.55 },
-    level5: { label: "OMEGA CORE", baseSpeed: 6.2, maxSpeed: 11.8, gapBase: 152, oscChance: 0.7 },
+    level1: {
+      num: 1, label: "NEON SKYLINE", baseSpeed: 3.8, maxSpeed: 7.5, gapBase: 195, oscChance: 0.15, targetScore: 250,
+      env: { skyTop: "#050811", skyBottom: "#0d1629", building: "#0c1424" },
+    },
+    level2: {
+      num: 2, label: "CYBER STORM", baseSpeed: 4.4, maxSpeed: 8.5, gapBase: 185, oscChance: 0.28, targetScore: 400,
+      env: { skyTop: "#0b0516", skyBottom: "#1f0f38", building: "#170b2b" },
+    },
+    level3: {
+      num: 3, label: "PULSE GRID", baseSpeed: 5.0, maxSpeed: 9.5, gapBase: 175, oscChance: 0.42, targetScore: 550,
+      env: { skyTop: "#041410", skyBottom: "#0b2e26", building: "#08221c" },
+    },
+    level4: {
+      num: 4, label: "HYPER VORTEX", baseSpeed: 5.6, maxSpeed: 10.5, gapBase: 165, oscChance: 0.55, targetScore: 700,
+      env: { skyTop: "#17040e", skyBottom: "#360a1f", building: "#260716" },
+    },
+    level5: {
+      num: 5, label: "OMEGA CORE", baseSpeed: 6.2, maxSpeed: 11.8, gapBase: 152, oscChance: 0.7, targetScore: 900,
+      env: { skyTop: "#140e04", skyBottom: "#2e1f08", building: "#211606" },
+    },
   };
 
+  let unlockedLevel = Math.max(1, Math.min(5, Number(localStorage.getItem(UNLOCK_KEY) || 1)));
   let currentLevel = "level1";
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   homeBestScore.textContent = bestScore;
@@ -94,13 +116,28 @@
     }
   });
 
+  function refreshLevelCards() {
+    document.querySelectorAll(".level-card").forEach((card) => {
+      const lvlKey = card.dataset.level;
+      const lvlNum = LEVELS[lvlKey].num;
+      const isUnlocked = lvlNum <= unlockedLevel;
+      card.classList.toggle("locked", !isUnlocked);
+      card.classList.toggle("active", lvlKey === currentLevel);
+      const tag = card.querySelector(".level-tag");
+      if (tag) tag.textContent = isUnlocked ? `LVL ${lvlNum}` : `🔒 LVL ${lvlNum}`;
+    });
+  }
+
+  refreshLevelCards();
+
   // Level selection
   document.querySelectorAll(".level-card").forEach((card) => {
     card.addEventListener("click", () => {
-      document.querySelectorAll(".level-card").forEach((c) => c.classList.remove("active"));
-      card.classList.add("active");
-      currentLevel = card.dataset.level;
+      const lvlKey = card.dataset.level;
+      if (LEVELS[lvlKey].num > unlockedLevel) return;
+      currentLevel = lvlKey;
       homeSectorLabel.textContent = LEVELS[currentLevel].label;
+      refreshLevelCards();
       closeModal("levelsModal");
     });
   });
@@ -360,11 +397,34 @@
     homeScreen.classList.remove("active");
     gameScreen.classList.add("active");
     pauseOverlay.classList.remove("active");
+    levelCompleteOverlay.classList.remove("active");
     gameOverOverlay.classList.remove("active");
     resetGame();
     state = "playing";
     btnPause.textContent = "⏸️";
     playTone(520, 0.12, "triangle", 0.12);
+  }
+
+  function triggerLevelComplete() {
+    state = "levelcomplete";
+    const cfg = LEVELS[currentLevel];
+    if (cfg.num >= unlockedLevel && cfg.num < 5) {
+      unlockedLevel = cfg.num + 1;
+      localStorage.setItem(UNLOCK_KEY, String(unlockedLevel));
+      refreshLevelCards();
+    }
+    if (Math.floor(score) > bestScore) {
+      bestScore = Math.floor(score);
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    updateHUD();
+    const hasNext = cfg.num < 5;
+    nextLevelBtn.classList.toggle("hidden", !hasNext);
+    levelCompleteMsg.textContent = hasNext
+      ? `Sector 0${cfg.num} cleared! Sector 0${cfg.num + 1} is now unlocked.`
+      : "All 5 Sectors cleared! You are an elite Drone Dash pilot!";
+    playTone(880, 0.25, "triangle", 0.15);
+    levelCompleteOverlay.classList.add("active");
   }
 
   function togglePause() {
@@ -384,6 +444,7 @@
     state = "home";
     gameScreen.classList.remove("active");
     pauseOverlay.classList.remove("active");
+    levelCompleteOverlay.classList.remove("active");
     gameOverOverlay.classList.remove("active");
     homeScreen.classList.add("active");
     updateHUD();
@@ -445,6 +506,17 @@
   btnHome.addEventListener("click", goHome);
   btnPauseHome.addEventListener("click", goHome);
   btnGameOverHome.addEventListener("click", goHome);
+  levelCompleteHomeBtn.addEventListener("click", goHome);
+  replayLevelBtn.addEventListener("click", startGame);
+  nextLevelBtn.addEventListener("click", () => {
+    const nextNum = LEVELS[currentLevel].num + 1;
+    if (nextNum <= 5) {
+      currentLevel = `level${nextNum}`;
+      homeSectorLabel.textContent = LEVELS[currentLevel].label;
+      refreshLevelCards();
+      startGame();
+    }
+  });
 
   function activateDash() {
     if (state !== "playing" || drone.dashCooldown > 0) return;
@@ -521,6 +593,10 @@
       return;
     }
     score += 0.12 * dt;
+    if (score >= cfg.targetScore) {
+      triggerLevelComplete();
+      return;
+    }
     const dashBonus = drone.dashTimer > 0 ? 3.5 : 0;
     speed = Math.min(cfg.maxSpeed, cfg.baseSpeed + score * 0.004) + dashBonus;
 
@@ -840,13 +916,14 @@
       ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
     }
 
+    const env = LEVELS[currentLevel].env;
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#050811");
-    grad.addColorStop(1, "#0d1629");
+    grad.addColorStop(0, env.skyTop);
+    grad.addColorStop(1, env.skyBottom);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = "#0c1424";
+    ctx.fillStyle = env.building;
     for (const b of bgBuildings) {
       ctx.fillRect(b.x, H - b.h, b.w, b.h);
     }

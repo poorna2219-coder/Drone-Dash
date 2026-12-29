@@ -610,6 +610,17 @@ body {
   background: rgba(0, 240, 255, 0.1);
 }
 
+.level-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.level-card.locked:hover {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+}
+
 .level-info h3 {
   font-size: 0.95rem;
   margin-bottom: 4px;
