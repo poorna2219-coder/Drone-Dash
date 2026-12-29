@@ -337,7 +337,7 @@
     drone.dashCooldown = 0;
     shakeTimer = 0;
     damageFlash = 0;
-    levelFade = 1;
+    levelFade = 0;
     obstacles = [];
     collectibles = [];
     particles = [];
