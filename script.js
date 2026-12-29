@@ -75,6 +75,12 @@
     });
   });
 
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Escape") {
+      document.querySelectorAll(".modal.active").forEach((m) => m.classList.remove("active"));
+    }
+  });
+
   // Level selection
   document.querySelectorAll(".level-card").forEach((card) => {
     card.addEventListener("click", () => {
