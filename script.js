@@ -56,8 +56,8 @@
 
   const LEVELS = {
     level1: {
-      num: 1, label: "NEON SKYLINE", baseSpeed: 3.8, maxSpeed: 7.5, gapBase: 195, oscChance: 0.15, targetScore: 250,
-      env: { skyTop: "#050811", skyBottom: "#0d1629", building: "#0c1424" },
+      num: 1, label: "BEGINNER SKY", baseSpeed: 3.4, maxSpeed: 5.5, gapBase: 215, oscChance: 0, targetScore: 220,
+      env: { skyTop: "#38bdf8", skyBottom: "#bae6fd", building: "#7dd3fc", isDay: true },
     },
     level2: {
       num: 2, label: "CYBER STORM", baseSpeed: 4.4, maxSpeed: 8.5, gapBase: 185, oscChance: 0.28, targetScore: 400,
@@ -220,6 +220,8 @@
   let collectibles = [];
   let particles = [];
   let bgBuildings = [];
+  let bgClouds = [];
+  let finishLineX = null;
 
   function initBackground() {
     bgBuildings = [];
@@ -229,6 +231,15 @@
         w: 40 + Math.random() * 35,
         h: 80 + Math.random() * 190,
         speedFactor: 0.25 + Math.random() * 0.2,
+      });
+    }
+    bgClouds = [];
+    for (let i = 0; i < 8; i++) {
+      bgClouds.push({
+        x: i * 140 + Math.random() * 40,
+        y: 45 + Math.random() * 180,
+        r: 22 + Math.random() * 18,
+        speedFactor: 0.15 + Math.random() * 0.12,
       });
     }
   }
@@ -257,6 +268,7 @@
     obstacles = [];
     collectibles = [];
     particles = [];
+    finishLineX = null;
     updateHUD();
   }
 
@@ -329,7 +341,31 @@
     const gapY = minTop + Math.random() * (maxTop - minTop);
 
     const roll = Math.random();
-    if (roll < 0.42) {
+    if (currentLevel === "level1") {
+      // Beginner Sky: simple gates & gentle platforms only
+      if (roll < 0.6) {
+        obstacles.push({
+          kind: "gate",
+          x: W + 40,
+          w: 34,
+          gapY,
+          gapHeight,
+          passed: false,
+          oscillate: false,
+          oscPhase: 0,
+        });
+      } else {
+        obstacles.push({
+          kind: "platform",
+          x: W + 50,
+          y: 120 + Math.random() * (H - 240),
+          w: 84,
+          h: 22,
+          vy: 0.9 * (Math.random() < 0.5 ? 1 : -1),
+          passed: false,
+        });
+      }
+    } else if (roll < 0.42) {
       // Laser Gate
       obstacles.push({
         kind: "gate",
@@ -576,6 +612,14 @@
       }
     }
 
+    for (const c of bgClouds) {
+      c.x -= speed * c.speedFactor * dt;
+      if (c.x + c.r * 3 < 0) {
+        c.x = W + 60;
+        c.y = 45 + Math.random() * 180;
+      }
+    }
+
     if (state !== "playing") return;
 
     const cfg = LEVELS[currentLevel];
@@ -593,7 +637,17 @@
       return;
     }
     score += 0.12 * dt;
-    if (score >= cfg.targetScore) {
+    if (score >= cfg.targetScore - 25 && finishLineX === null) {
+      finishLineX = W + 60;
+    }
+    if (finishLineX !== null) {
+      finishLineX -= speed * dt;
+      if (finishLineX <= drone.x + drone.radius) {
+        triggerLevelComplete();
+        return;
+      }
+    }
+    if (score >= cfg.targetScore && finishLineX === null) {
       triggerLevelComplete();
       return;
     }
@@ -928,6 +982,17 @@
       ctx.fillRect(b.x, H - b.h, b.w, b.h);
     }
 
+    if (env.isDay) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      for (const c of bgClouds) {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.arc(c.x + c.r * 0.8, c.y - 8, c.r * 0.85, 0, Math.PI * 2);
+        ctx.arc(c.x + c.r * 1.6, c.y, c.r * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     for (const ob of obstacles) {
       if (ob.kind === "gate") {
         ctx.fillStyle = "#1b1026";
@@ -1025,7 +1090,36 @@
     }
     ctx.globalAlpha = 1;
 
+    if (finishLineX !== null) {
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 255, 157, 0.25)";
+      ctx.fillRect(finishLineX - 8, 0, 16, H);
+      ctx.strokeStyle = "#00ff9d";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(finishLineX, 0);
+      ctx.lineTo(finishLineX, H);
+      ctx.stroke();
+      ctx.fillStyle = "#00ff9d";
+      ctx.font = "bold 14px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("FINISH", finishLineX, 24);
+      ctx.restore();
+    }
+
     drawDrone();
+
+    if (state === "playing" && currentLevel === "level1" && elapsedSeconds < 6) {
+      ctx.save();
+      ctx.fillStyle = "rgba(5, 8, 17, 0.65)";
+      ctx.fillRect(W / 2 - 210, H - 46, 420, 30);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Use W A S D / Arrow Keys to fly • SPACE for Phase Dash", W / 2, H - 26);
+      ctx.restore();
+    }
 
     if (state === "playing" && battery <= 25 && Math.floor(frameCount / 18) % 2 === 0) {
       ctx.save();
