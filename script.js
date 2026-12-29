@@ -29,6 +29,7 @@
   const batteryDisplay = document.getElementById("batteryDisplay");
   const batteryFill = document.getElementById("batteryFill");
   const gameOverTitle = document.getElementById("gameOverTitle");
+  const btnCheckpoint = document.getElementById("btnCheckpoint");
   const coinsDisplay = document.getElementById("coinsDisplay");
   const timerDisplay = document.getElementById("timerDisplay");
   const boostDisplay = document.getElementById("boostDisplay");
@@ -58,6 +59,7 @@
   const H = canvas.height;
   const BEST_KEY = "drone_dash_best_score";
   const UNLOCK_KEY = "drone_dash_unlocked_level";
+  const LEVEL_KEY = "drone_dash_current_level";
 
   const LEVELS = {
     level1: {
@@ -83,7 +85,10 @@
   };
 
   let unlockedLevel = Math.max(1, Math.min(5, Number(localStorage.getItem(UNLOCK_KEY) || 1)));
-  let currentLevel = "level1";
+  let savedLvl = localStorage.getItem(LEVEL_KEY) || "level1";
+  if (!LEVELS[savedLvl] || LEVELS[savedLvl].num > unlockedLevel) savedLvl = "level1";
+  let currentLevel = savedLvl;
+  homeSectorLabel.textContent = LEVELS[currentLevel].label;
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   homeBestScore.textContent = bestScore;
 
@@ -142,6 +147,7 @@
       const lvlKey = card.dataset.level;
       if (LEVELS[lvlKey].num > unlockedLevel) return;
       currentLevel = lvlKey;
+      localStorage.setItem(LEVEL_KEY, currentLevel);
       homeSectorLabel.textContent = LEVELS[currentLevel].label;
       refreshLevelCards();
       closeModal("levelsModal");
@@ -253,6 +259,8 @@
   let elapsedSeconds = 0;
   let battery = 100;
   let lowBatteryWarned = false;
+  let checkpointReached = false;
+  let checkpointBannerTimer = 0;
   let frameCount = 0;
   let speed = LEVELS[currentLevel].baseSpeed;
   let lastTime = 0;
@@ -313,6 +321,8 @@
     elapsedSeconds = 0;
     battery = 100;
     lowBatteryWarned = false;
+    checkpointReached = false;
+    checkpointBannerTimer = 0;
     frameCount = 0;
     speed = cfg.baseSpeed;
     drone.x = 160;
@@ -795,11 +805,32 @@
     finalScoreEl.textContent = final;
     finalBestEl.textContent = bestScore;
     newRecordBadge.classList.toggle("hidden", !isNewRecord);
+    btnCheckpoint.classList.toggle("hidden", !checkpointReached);
     updateHUD();
     gameOverOverlay.classList.add("active");
   }
 
+  function respawnAtCheckpoint() {
+    const cfg = LEVELS[currentLevel];
+    gameOverOverlay.classList.remove("active");
+    score = Math.floor(cfg.targetScore * 0.5);
+    drone.health = 2;
+    drone.invulnTimer = 60;
+    drone.x = 160;
+    drone.y = H / 2;
+    drone.vx = 0;
+    drone.vy = 0;
+    battery = 75;
+    obstacles = [];
+    collectibles = [];
+    finishLineX = null;
+    state = "playing";
+    updateHUD();
+    playTone(620, 0.15, "triangle", 0.12);
+  }
+
   btnPlay.addEventListener("click", startGame);
+  btnCheckpoint.addEventListener("click", respawnAtCheckpoint);
   restartBtn.addEventListener("click", startGame);
   btnHudRestart.addEventListener("click", startGame);
   btnPauseRestart.addEventListener("click", startGame);
@@ -903,6 +934,12 @@
       return;
     }
     score += 0.12 * dt;
+    if (!checkpointReached && score >= cfg.targetScore * 0.5) {
+      checkpointReached = true;
+      checkpointBannerTimer = 110;
+      playTone(780, 0.18, "triangle", 0.12);
+    }
+    if (checkpointBannerTimer > 0) checkpointBannerTimer = Math.max(0, checkpointBannerTimer - dt);
     if (score >= cfg.targetScore - 25 && finishLineX === null) {
       finishLineX = W + 60;
     }
@@ -1692,6 +1729,15 @@
       ctx.font = "bold 13px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("Use W A S D / Arrow Keys to fly • SPACE for Phase Dash", W / 2, H - 26);
+      ctx.restore();
+    }
+
+    if (state === "playing" && checkpointBannerTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = "#00ff9d";
+      ctx.font = "bold 18px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("✓ CHECKPOINT REACHED", W / 2, 62);
       ctx.restore();
     }
 
