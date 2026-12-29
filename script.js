@@ -276,24 +276,66 @@
     const maxTop = H - gapHeight - 55;
     const gapY = minTop + Math.random() * (maxTop - minTop);
 
-    obstacles.push({
-      x: W + 40,
-      w: 36,
-      gapY,
-      gapHeight,
-      passed: false,
-      oscillate: score > 100 && Math.random() < cfg.oscChance,
-      oscPhase: Math.random() * Math.PI * 2,
-    });
+    const roll = Math.random();
+    if (roll < 0.42) {
+      // Laser Gate
+      obstacles.push({
+        kind: "gate",
+        x: W + 40,
+        w: 36,
+        gapY,
+        gapHeight,
+        passed: false,
+        oscillate: score > 60 && Math.random() < cfg.oscChance,
+        oscPhase: Math.random() * Math.PI * 2,
+      });
+    } else if (roll < 0.64) {
+      // Rotating Barrier
+      obstacles.push({
+        kind: "rotator",
+        x: W + 60,
+        y: 120 + Math.random() * (H - 240),
+        length: 62 + Math.random() * 24,
+        angle: Math.random() * Math.PI * 2,
+        rotSpeed: (0.04 + Math.random() * 0.03) * (Math.random() < 0.5 ? 1 : -1),
+        passed: false,
+      });
+    } else if (roll < 0.84) {
+      // Moving Platform
+      obstacles.push({
+        kind: "platform",
+        x: W + 50,
+        y: 100 + Math.random() * (H - 200),
+        w: 74,
+        h: 24,
+        vy: (1.5 + Math.random() * 1.4) * (Math.random() < 0.5 ? 1 : -1),
+        passed: false,
+      });
+    } else {
+      // Electric Hazard
+      obstacles.push({
+        kind: "electric",
+        x: W + 50,
+        y: 90 + Math.random() * (H - 180),
+        r: 22,
+        pulse: Math.random() * Math.PI * 2,
+        passed: false,
+      });
+    }
 
-    if (Math.random() < 0.7) {
-      const isShield = !drone.shield && Math.random() < 0.14;
+    // Spawn Collectibles: Coin, Energy Ring, or Battery
+    if (Math.random() < 0.78) {
+      const cRoll = Math.random();
+      let type = "coin";
+      if (cRoll < 0.18) type = "battery";
+      else if (cRoll < 0.34) type = "ring";
+
       collectibles.push({
-        x: W + 58,
-        y: gapY + gapHeight / 2 + (Math.random() * 40 - 20),
-        r: isShield ? 13 : 10,
-        type: isShield ? "shield" : "cell",
-        pulse: 0,
+        x: W + 65,
+        y: Math.max(60, Math.min(H - 60, gapY + gapHeight / 2 + (Math.random() * 50 - 25))),
+        r: type === "ring" ? 15 : 11,
+        type,
+        pulse: Math.random() * Math.PI * 2,
       });
     }
   }
@@ -535,29 +577,62 @@
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const ob = obstacles[i];
       ob.x -= speed * dt;
-      if (ob.oscillate) {
-        ob.oscPhase += 0.04 * dt;
-        ob.gapY += Math.sin(ob.oscPhase) * 1.3 * dt;
-      }
-
-      if (!ob.passed && ob.x + ob.w < drone.x) {
-        ob.passed = true;
-        score += 10;
-        playTone(660, 0.07, "sine", 0.08);
-      }
-
-      // Accurate circle-vs-rect collision check
       const r = drone.radius - 3;
-      const hitX = drone.x + r > ob.x && drone.x - r < ob.x + ob.w;
-      const hitTop = drone.y - r < ob.gapY;
-      const hitBottom = drone.y + r > ob.gapY + ob.gapHeight;
+      let hit = false;
 
-      if (hitX && (hitTop || hitBottom)) {
+      if (ob.kind === "gate") {
+        if (ob.oscillate) {
+          ob.oscPhase += 0.04 * dt;
+          ob.gapY += Math.sin(ob.oscPhase) * 1.3 * dt;
+        }
+        if (!ob.passed && ob.x + ob.w < drone.x) {
+          ob.passed = true;
+          score += 10;
+          playTone(660, 0.07, "sine", 0.08);
+        }
+        const hitX = drone.x + r > ob.x && drone.x - r < ob.x + ob.w;
+        const hitTop = drone.y - r < ob.gapY;
+        const hitBottom = drone.y + r > ob.gapY + ob.gapHeight;
+        hit = hitX && (hitTop || hitBottom);
+      } else if (ob.kind === "rotator") {
+        ob.angle += ob.rotSpeed * dt;
+        if (!ob.passed && ob.x < drone.x) {
+          ob.passed = true;
+          score += 12;
+        }
+        // Distance from drone to rotating bar segment
+        const dx = Math.cos(ob.angle) * ob.length;
+        const dy = Math.sin(ob.angle) * ob.length;
+        const ax = ob.x - dx, ay = ob.y - dy;
+        const bx = ob.x + dx, by = ob.y + dy;
+        const abx = bx - ax, aby = by - ay;
+        const t = Math.max(0, Math.min(1, ((drone.x - ax) * abx + (drone.y - ay) * aby) / (abx * abx + aby * aby)));
+        const cx = ax + t * abx, cy = ay + t * aby;
+        hit = Math.hypot(drone.x - cx, drone.y - cy) < r + 6;
+      } else if (ob.kind === "platform") {
+        ob.y += ob.vy * dt;
+        if (ob.y < 50 || ob.y + ob.h > H - 50) ob.vy *= -1;
+        if (!ob.passed && ob.x + ob.w < drone.x) {
+          ob.passed = true;
+          score += 10;
+        }
+        hit = drone.x + r > ob.x && drone.x - r < ob.x + ob.w &&
+              drone.y + r > ob.y && drone.y - r < ob.y + ob.h;
+      } else if (ob.kind === "electric") {
+        ob.pulse += 0.16 * dt;
+        if (!ob.passed && ob.x < drone.x) {
+          ob.passed = true;
+          score += 12;
+        }
+        hit = Math.hypot(drone.x - ob.x, drone.y - ob.y) < r + ob.r - 2;
+      }
+
+      if (hit) {
         applyDamage();
         if (state !== "playing") return;
       }
 
-      if (ob.x + ob.w < -40) obstacles.splice(i, 1);
+      if (ob.x < -120) obstacles.splice(i, 1);
     }
 
     for (let i = collectibles.length - 1; i >= 0; i--) {
@@ -566,13 +641,19 @@
       c.pulse += 0.1 * dt;
 
       if (Math.hypot(drone.x - c.x, drone.y - c.y) < drone.radius + c.r) {
-        if (c.type === "shield") {
+        if (c.type === "ring") {
           drone.shield = true;
+          score += 50;
           playTone(880, 0.18, "triangle", 0.14);
+          spawnParticles(c.x, c.y, "#00f0ff", 16);
+        } else if (c.type === "battery") {
+          battery = Math.min(100, battery + 30);
+          score += 15;
+          playTone(740, 0.14, "sine", 0.12);
           spawnParticles(c.x, c.y, "#00ff9d", 14);
         } else {
           coins += 1;
-          battery = Math.min(100, battery + 12);
+          battery = Math.min(100, battery + 8);
           score += 25;
           playTone(980, 0.1, "sine", 0.1);
           spawnParticles(c.x, c.y, "#ffb800", 12);
@@ -748,31 +829,91 @@
     }
 
     for (const ob of obstacles) {
-      ctx.fillStyle = "#1b1026";
-      ctx.strokeStyle = "#ff2a85";
-      ctx.lineWidth = 2;
+      if (ob.kind === "gate") {
+        ctx.fillStyle = "#1b1026";
+        ctx.strokeStyle = "#ff2a85";
+        ctx.lineWidth = 2;
 
-      ctx.fillRect(ob.x, 0, ob.w, ob.gapY);
-      ctx.strokeRect(ob.x, 0, ob.w, ob.gapY);
+        ctx.fillRect(ob.x, 0, ob.w, ob.gapY);
+        ctx.strokeRect(ob.x, 0, ob.w, ob.gapY);
 
-      const bottomY = ob.gapY + ob.gapHeight;
-      ctx.fillRect(ob.x, bottomY, ob.w, H - bottomY);
-      ctx.strokeRect(ob.x, bottomY, ob.w, H - bottomY);
+        const bottomY = ob.gapY + ob.gapHeight;
+        ctx.fillRect(ob.x, bottomY, ob.w, H - bottomY);
+        ctx.strokeRect(ob.x, bottomY, ob.w, H - bottomY);
 
-      ctx.fillStyle = "rgba(255, 42, 133, 0.35)";
-      ctx.fillRect(ob.x + ob.w / 2 - 3, 0, 6, ob.gapY);
-      ctx.fillRect(ob.x + ob.w / 2 - 3, bottomY, 6, H - bottomY);
+        ctx.fillStyle = "rgba(255, 42, 133, 0.35)";
+        ctx.fillRect(ob.x + ob.w / 2 - 3, 0, 6, ob.gapY);
+        ctx.fillRect(ob.x + ob.w / 2 - 3, bottomY, 6, H - bottomY);
+      } else if (ob.kind === "rotator") {
+        ctx.save();
+        ctx.translate(ob.x, ob.y);
+        ctx.rotate(ob.angle);
+        ctx.shadowColor = "#ff2a85";
+        ctx.shadowBlur = 12;
+        ctx.strokeStyle = "#ff2a85";
+        ctx.lineWidth = 10;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-ob.length, 0);
+        ctx.lineTo(ob.length, 0);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (ob.kind === "platform") {
+        ctx.save();
+        ctx.fillStyle = "#162447";
+        ctx.strokeStyle = "#00f0ff";
+        ctx.lineWidth = 2;
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.restore();
+      } else if (ob.kind === "electric") {
+        const pr = ob.r + Math.sin(ob.pulse) * 3;
+        ctx.save();
+        ctx.shadowColor = "#ffb800";
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = "#ffb800";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ob.x, ob.y, pr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255, 184, 0, 0.35)";
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     for (const c of collectibles) {
       const pulseR = c.r + Math.sin(c.pulse) * 2;
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, pulseR, 0, Math.PI * 2);
-      ctx.fillStyle = c.type === "shield" ? "#00ff9d" : "#ffb800";
-      ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.save();
+      if (c.type === "ring") {
+        ctx.strokeStyle = "#00f0ff";
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = "#00f0ff";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (c.type === "battery") {
+        ctx.fillStyle = "#00ff9d";
+        ctx.shadowColor = "#00ff9d";
+        ctx.shadowBlur = 10;
+        ctx.fillRect(c.x - 8, c.y - 11, 16, 22);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(c.x - 4, c.y - 14, 8, 3);
+      } else {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, pulseR, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffb800";
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     for (const p of particles) {
