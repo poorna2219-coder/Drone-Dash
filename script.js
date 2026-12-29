@@ -254,6 +254,7 @@
   let lastTime = 0;
   let shakeTimer = 0;
   let damageFlash = 0;
+  let levelFade = 0;
 
   const keys = { up: false, down: false, left: false, right: false };
 
@@ -322,6 +323,7 @@
     drone.dashCooldown = 0;
     shakeTimer = 0;
     damageFlash = 0;
+    levelFade = 1;
     obstacles = [];
     collectibles = [];
     particles = [];
@@ -1069,6 +1071,7 @@
     if (drone.dashCooldown > 0) drone.dashCooldown = Math.max(0, drone.dashCooldown - dt);
     if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
     if (damageFlash > 0) damageFlash = Math.max(0, damageFlash - 0.03 * dt);
+    if (levelFade > 0) levelFade = Math.max(0, levelFade - 0.035 * dt);
 
     const spawnInterval = Math.max(54, Math.floor(110 - speed * 5));
     if (frameCount % spawnInterval === 0) spawnObstacle();
@@ -1375,6 +1378,7 @@
     ctx.fillRect(0, 0, W, H);
 
     if (env.isMountain) {
+      // Snow-capped mountain cliffs & drifting mist
       ctx.fillStyle = env.building;
       for (const b of bgBuildings) {
         ctx.beginPath();
@@ -1383,6 +1387,14 @@
         ctx.lineTo(b.x + b.w + 15, H);
         ctx.closePath();
         ctx.fill();
+        ctx.fillStyle = "rgba(241, 245, 249, 0.7)";
+        ctx.beginPath();
+        ctx.moveTo(b.x + b.w * 0.5, H - b.h);
+        ctx.lineTo(b.x + b.w * 0.35, H - b.h + 26);
+        ctx.lineTo(b.x + b.w * 0.65, H - b.h + 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = env.building;
       }
       ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
       for (const c of bgClouds) {
@@ -1393,7 +1405,7 @@
         ctx.fill();
       }
     } else if (env.isDesert) {
-      // Desert mountains & sand dunes
+      // Desert mountains, sand dunes, cacti & blowing sand
       ctx.fillStyle = "#5c2808";
       for (const b of bgBuildings) {
         ctx.beginPath();
@@ -1405,7 +1417,6 @@
       }
       ctx.fillStyle = "#92400e";
       ctx.fillRect(0, H - 28, W, 28);
-      // Cacti silhouettes
       ctx.fillStyle = "#14532d";
       for (let i = 0; i < bgBuildings.length; i += 3) {
         const cx = bgBuildings[i].x + 12;
@@ -1413,11 +1424,26 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+      ctx.fillStyle = "rgba(253, 224, 71, 0.35)";
+      for (let s = 0; s < 14; s++) {
+        const sx = (W - ((frameCount * 5 + s * 73) % (W + 40)));
+        const sy = (s * 41) % H;
+        ctx.fillRect(sx, sy, 14, 2);
+      }
     } else if (env.isFinalSky) {
-      // Floating islands & glowing portals
+      // Twinkling stars, floating islands & pulsing portal
+      ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+      for (let s = 0; s < 22; s++) {
+        const sx = (s * 97) % W;
+        const sy = (s * 53) % (H - 120);
+        const sr = 1 + Math.sin(frameCount * 0.08 + s) * 0.8;
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.5, sr), 0, Math.PI * 2);
+        ctx.fill();
+      }
       for (let i = 0; i < bgBuildings.length; i += 2) {
         const b = bgBuildings[i];
-        const iy = H - b.h * 0.9;
+        const iy = H - b.h * 0.9 + Math.sin(frameCount * 0.03 + i) * 4;
         ctx.fillStyle = "#1e1b4b";
         ctx.beginPath();
         ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
@@ -1425,34 +1451,22 @@
         ctx.fillStyle = "#00f0ff";
         ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
       }
-      // Glowing portal in the distance
       ctx.save();
       ctx.strokeStyle = "#c084fc";
       ctx.shadowColor = "#c084fc";
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 18 + Math.sin(frameCount * 0.08) * 6;
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     } else {
-      ctx.fillStyle = env.building;
-      for (const b of bgBuildings) {
-        ctx.fillRect(b.x, H - b.h, b.w, b.h);
-        if (env.isNeonCity) {
-          ctx.fillStyle = "rgba(0, 240, 255, 0.25)";
-          ctx.fillRect(b.x + 6, H - b.h + 12, b.w - 12, 4);
-          ctx.fillStyle = "rgba(255, 42, 133, 0.25)";
-          ctx.fillRect(b.x + 6, H - b.h + 26, b.w - 12, 4);
-          ctx.fillStyle = env.building;
-        }
-      }
-      if (env.isNeonCity) {
-        ctx.fillStyle = "rgba(0, 240, 255, 0.35)";
-        ctx.fillRect(0, H - 8, W, 8);
-      }
-
       if (env.isDay) {
+        // Warm sun + rolling green hills + floating clouds
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(W - 110, 85, 34, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
         for (const c of bgClouds) {
           ctx.beginPath();
@@ -1460,6 +1474,24 @@
           ctx.arc(c.x + c.r * 0.8, c.y - 8, c.r * 0.85, 0, Math.PI * 2);
           ctx.arc(c.x + c.r * 1.6, c.y, c.r * 0.75, 0, Math.PI * 2);
           ctx.fill();
+        }
+        ctx.fillStyle = "#22c55e";
+        ctx.fillRect(0, H - 22, W, 22);
+      } else {
+        ctx.fillStyle = env.building;
+        for (const b of bgBuildings) {
+          ctx.fillRect(b.x, H - b.h, b.w, b.h);
+          if (env.isNeonCity) {
+            ctx.fillStyle = "rgba(0, 240, 255, 0.25)";
+            ctx.fillRect(b.x + 6, H - b.h + 12, b.w - 12, 4);
+            ctx.fillStyle = "rgba(255, 42, 133, 0.25)";
+            ctx.fillRect(b.x + 6, H - b.h + 26, b.w - 12, 4);
+            ctx.fillStyle = env.building;
+          }
+        }
+        if (env.isNeonCity) {
+          ctx.fillStyle = "rgba(0, 240, 255, 0.35)";
+          ctx.fillRect(0, H - 8, W, 8);
         }
       }
     }
@@ -1682,6 +1714,11 @@
 
     if (damageFlash > 0) {
       ctx.fillStyle = `rgba(255, 42, 133, ${damageFlash})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (levelFade > 0) {
+      ctx.fillStyle = `rgba(5, 8, 17, ${levelFade})`;
       ctx.fillRect(0, 0, W, H);
     }
 
