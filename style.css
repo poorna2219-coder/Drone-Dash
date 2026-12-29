@@ -713,7 +713,60 @@ kbd {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* Mobile Touch Controls */
+.touch-controls {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 4px;
+}
+
+.touch-dpad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.touch-dpad-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.touch-btn {
+  background: rgba(0, 240, 255, 0.12);
+  border: 1px solid rgba(0, 240, 255, 0.4);
+  color: var(--cyan);
+  border-radius: 10px;
+  width: 48px;
+  height: 44px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.touch-btn:active {
+  background: rgba(0, 240, 255, 0.3);
+}
+
+.dash-btn {
+  width: auto;
+  padding: 0 18px;
+  height: 52px;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+}
+
 @media (max-width: 520px) {
   .home-container { padding: 26px 18px; }
   .menu-row { grid-template-columns: 1fr; }
+  .hud { padding: 8px 10px; gap: 6px; }
+  .hud-value { font-size: 1.05rem; }
 }

@@ -900,6 +900,27 @@
     keys.up = false;
   });
 
+  // Mobile Touch Controls
+  document.querySelectorAll(".touch-btn[data-dir]").forEach((btn) => {
+    const dir = btn.dataset.dir;
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      keys[dir] = true;
+    });
+    const release = () => { keys[dir] = false; };
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
+  });
+
+  const touchDashBtn = document.getElementById("touchDashBtn");
+  if (touchDashBtn) {
+    touchDashBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      activateDash();
+    });
+  }
+
   function update(dt) {
     for (const b of bgBuildings) {
       b.x -= speed * b.speedFactor * dt;
