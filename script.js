@@ -41,6 +41,10 @@
   const btnPauseHome = document.getElementById("btnPauseHome");
   const levelCompleteOverlay = document.getElementById("levelCompleteOverlay");
   const levelCompleteMsg = document.getElementById("levelCompleteMsg");
+  const lcScore = document.getElementById("lcScore");
+  const lcCoins = document.getElementById("lcCoins");
+  const lcBonus = document.getElementById("lcBonus");
+  const lcTime = document.getElementById("lcTime");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const replayLevelBtn = document.getElementById("replayLevelBtn");
   const levelCompleteHomeBtn = document.getElementById("levelCompleteHomeBtn");
@@ -687,6 +691,9 @@
   function triggerLevelComplete() {
     state = "levelcomplete";
     const cfg = LEVELS[currentLevel];
+    const completionBonus = cfg.num * 100 + drone.health * 50 + Math.floor(battery) * 2;
+    score += completionBonus;
+
     if (cfg.num >= unlockedLevel && cfg.num < 5) {
       unlockedLevel = cfg.num + 1;
       localStorage.setItem(UNLOCK_KEY, String(unlockedLevel));
@@ -697,6 +704,14 @@
       localStorage.setItem(BEST_KEY, String(bestScore));
     }
     updateHUD();
+
+    const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+    const secs = String(Math.floor(elapsedSeconds % 60)).padStart(2, "0");
+    lcScore.textContent = Math.floor(score);
+    lcCoins.textContent = coins;
+    lcBonus.textContent = `+${completionBonus}`;
+    lcTime.textContent = `${mins}:${secs}`;
+
     const hasNext = cfg.num < 5;
     nextLevelBtn.classList.toggle("hidden", !hasNext);
     if (!hasNext) {

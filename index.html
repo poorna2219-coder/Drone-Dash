@@ -120,6 +120,24 @@
           <div class="overlay-card">
             <h2 class="game-over-title" style="color: var(--green); text-shadow: 0 0 16px rgba(0, 255, 157, 0.5);">SECTOR CLEARED!</h2>
             <p id="levelCompleteMsg" class="subtitle">Next sector unlocked.</p>
+            <div class="final-stats">
+              <div class="stat-box">
+                <span class="stat-label">FINAL SCORE</span>
+                <span id="lcScore" class="stat-value">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">COINS</span>
+                <span id="lcCoins" class="stat-value">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">REWARD BONUS</span>
+                <span id="lcBonus" class="stat-value">+0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">TIME</span>
+                <span id="lcTime" class="stat-value">00:00</span>
+              </div>
+            </div>
             <div class="overlay-actions">
               <button id="nextLevelBtn" class="glow-btn primary">NEXT SECTOR</button>
               <button id="replayLevelBtn" class="glow-btn">REPLAY SECTOR</button>
