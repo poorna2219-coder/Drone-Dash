@@ -714,13 +714,16 @@
   function togglePause() {
     if (state === "playing") {
       state = "paused";
+      keys.up = keys.down = keys.left = keys.right = false;
       pauseOverlay.classList.add("active");
       btnPause.textContent = "▶️";
+      if (audioCtx && audioCtx.state === "running") audioCtx.suspend();
     } else if (state === "paused") {
       state = "playing";
       pauseOverlay.classList.remove("active");
       btnPause.textContent = "⏸️";
       lastTime = 0;
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
     }
   }
 
