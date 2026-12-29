@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drone Dash</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <header class="hud">
+      <div class="hud-item">
+        <span class="hud-label">SCORE</span>
+        <span id="scoreDisplay" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">BEST</span>
+        <span id="bestDisplay" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">SHIELD</span>
+        <span id="shieldDisplay" class="hud-value shield-off">OFF</span>
+      </div>
+      <button id="muteBtn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
+        🔊
+      </button>
+    </header>
+
+    <main class="canvas-container">
+      <canvas id="gameCanvas" width="900" height="540"></canvas>
+
+      <!-- Start Screen Overlay -->
+      <div id="startOverlay" class="overlay active">
+        <div class="overlay-card">
+          <h1 class="game-title">DRONE <span>DASH</span></h1>
+          <p class="subtitle">Navigate the neon skyline. Dodge laser gates. Collect energy cells.</p>
+          <div class="controls-grid">
+            <div class="control-chip"><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Click</kbd> Thrust Up</div>
+            <div class="control-chip"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Strafe</div>
+          </div>
+          <button id="startBtn" class="primary-btn">LAUNCH DRONE</button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameOverOverlay" class="overlay">
+        <div class="overlay-card">
+          <h2 class="game-over-title">SYSTEM CRASH</h2>
+          <div id="newRecordBadge" class="record-badge hidden">NEW HIGH SCORE!</div>
+          <div class="final-stats">
+            <div class="stat-box">
+              <span class="stat-label">FINAL SCORE</span>
+              <span id="finalScore" class="stat-value">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">BEST SCORE</span>
+              <span id="finalBest" class="stat-value">0</span>
+            </div>
+          </div>
+          <button id="restartBtn" class="primary-btn">RELAUNCH</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
