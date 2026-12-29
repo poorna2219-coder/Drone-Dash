@@ -37,12 +37,14 @@
   const BEST_KEY = "drone_dash_best_score";
 
   const LEVELS = {
-    easy: { label: "NEON SKYLINE", baseSpeed: 3.8, maxSpeed: 8.0, gapBase: 195, oscChance: 0.15 },
-    medium: { label: "CYBER STORM", baseSpeed: 4.8, maxSpeed: 9.8, gapBase: 175, oscChance: 0.38 },
-    hard: { label: "OMEGA CORE", baseSpeed: 5.8, maxSpeed: 11.5, gapBase: 155, oscChance: 0.6 },
+    level1: { label: "NEON SKYLINE", baseSpeed: 3.8, maxSpeed: 7.5, gapBase: 195, oscChance: 0.15 },
+    level2: { label: "CYBER STORM", baseSpeed: 4.4, maxSpeed: 8.5, gapBase: 185, oscChance: 0.28 },
+    level3: { label: "PULSE GRID", baseSpeed: 5.0, maxSpeed: 9.5, gapBase: 175, oscChance: 0.42 },
+    level4: { label: "HYPER VORTEX", baseSpeed: 5.6, maxSpeed: 10.5, gapBase: 165, oscChance: 0.55 },
+    level5: { label: "OMEGA CORE", baseSpeed: 6.2, maxSpeed: 11.8, gapBase: 152, oscChance: 0.7 },
   };
 
-  let currentLevel = "easy";
+  let currentLevel = "level1";
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   homeBestScore.textContent = bestScore;
   bestDisplay.textContent = bestScore;
@@ -451,51 +453,133 @@
   }
 
   function drawDrone() {
+    const hoverOffset = Math.sin(frameCount * 0.12) * 2.5;
+    const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.15);
+
     ctx.save();
-    ctx.translate(drone.x, drone.y);
+    ctx.translate(drone.x, drone.y + hoverOffset);
     ctx.rotate(drone.tilt);
 
     if (drone.invulnTimer > 0 && Math.floor(drone.invulnTimer / 4) % 2 === 0) {
       ctx.globalAlpha = 0.45;
     }
 
+    // Soft drop shadow
+    ctx.save();
+    ctx.translate(0, 22);
+    ctx.scale(1, 0.28);
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.fill();
+    ctx.restore();
+
+    // Shield aura
     if (drone.shield) {
+      ctx.save();
+      ctx.shadowColor = "#00ff9d";
+      ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.arc(0, 0, drone.radius + 9, 0, Math.PI * 2);
+      ctx.arc(0, 0, drone.radius + 10, 0, Math.PI * 2);
       ctx.strokeStyle = "#00ff9d";
       ctx.lineWidth = 2.5;
       ctx.stroke();
+      ctx.restore();
     }
 
+    // Thruster glow when thrusting
+    if (keys.up) {
+      ctx.save();
+      const flameGrad = ctx.createRadialGradient(0, 12, 2, 0, 18, 16);
+      flameGrad.addColorStop(0, "rgba(0, 240, 255, 0.95)");
+      flameGrad.addColorStop(1, "rgba(0, 240, 255, 0)");
+      ctx.fillStyle = flameGrad;
+      ctx.beginPath();
+      ctx.arc(0, 16, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Landing skids
+    ctx.strokeStyle = "#5f7396";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-11, 8);
+    ctx.lineTo(-14, 14);
+    ctx.moveTo(11, 8);
+    ctx.lineTo(14, 14);
+    ctx.moveTo(-17, 14);
+    ctx.lineTo(17, 14);
+    ctx.stroke();
+
+    // Rotor arms
     ctx.strokeStyle = "#8a9bb8";
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(-16, -6);
-    ctx.lineTo(16, -6);
+    ctx.moveTo(-20, -5);
+    ctx.lineTo(20, -5);
     ctx.stroke();
 
-    const rotorW = 10 + Math.sin(drone.rotorAngle) * 8;
+    // Rotor hubs
+    ctx.fillStyle = "#cfd9e8";
+    ctx.beginPath();
+    ctx.arc(-20, -8, 3, 0, Math.PI * 2);
+    ctx.arc(20, -8, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating propellers + motion blur disc
+    const rotorW = 6 + Math.abs(Math.sin(drone.rotorAngle)) * 12;
+    ctx.save();
+    ctx.shadowColor = "#00f0ff";
+    ctx.shadowBlur = 10;
     ctx.strokeStyle = "#00f0ff";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(-16 - rotorW, -10);
-    ctx.lineTo(-16 + rotorW, -10);
-    ctx.moveTo(16 - rotorW, -10);
-    ctx.lineTo(16 + rotorW, -10);
+    ctx.moveTo(-20 - rotorW, -10);
+    ctx.lineTo(-20 + rotorW, -10);
+    ctx.moveTo(20 - rotorW, -10);
+    ctx.lineTo(20 + rotorW, -10);
     ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = "#162447";
+    // Drone body with glow
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 240, 255, 0.45)";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#14213d";
     ctx.strokeStyle = "#00f0ff";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(-14, -6, 28, 14, 6);
+    ctx.roundRect(-16, -6, 32, 15, 7);
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
+    // Glowing wingtip navigation lights
+    ctx.save();
+    ctx.shadowColor = "#ff2a85";
+    ctx.shadowBlur = 8 * pulse;
+    ctx.fillStyle = `rgba(255, 42, 133, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(-20, -4, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowColor = "#00ff9d";
+    ctx.fillStyle = `rgba(0, 255, 157, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(20, -4, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Glowing visor / eye
+    ctx.save();
+    ctx.shadowColor = "#00f0ff";
+    ctx.shadowBlur = 10;
     ctx.fillStyle = "#00f0ff";
     ctx.beginPath();
-    ctx.arc(6, 1, 4, 0, Math.PI * 2);
+    ctx.arc(7, 1, 4.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     ctx.restore();
   }
