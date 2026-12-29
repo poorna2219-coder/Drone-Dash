@@ -24,6 +24,7 @@
   const ctx = canvas.getContext("2d");
   const scoreDisplay = document.getElementById("scoreDisplay");
   const bestDisplay = document.getElementById("bestDisplay");
+  const healthDisplay = document.getElementById("healthDisplay");
   const shieldDisplay = document.getElementById("shieldDisplay");
   const boostDisplay = document.getElementById("boostDisplay");
   const muteBtn = document.getElementById("muteBtn");
@@ -144,6 +145,8 @@
   let frameCount = 0;
   let speed = LEVELS[currentLevel].baseSpeed;
   let lastTime = 0;
+  let shakeTimer = 0;
+  let damageFlash = 0;
 
   const keys = { up: false, down: false, left: false, right: false };
 
@@ -154,6 +157,8 @@
     vy: 0,
     radius: 18,
     tilt: 0,
+    health: 3,
+    maxHealth: 3,
     shield: false,
     invulnTimer: 0,
     rotorAngle: 0,
@@ -188,10 +193,13 @@
     drone.vx = 0;
     drone.vy = 0;
     drone.tilt = 0;
+    drone.health = drone.maxHealth;
     drone.shield = false;
     drone.invulnTimer = 0;
     drone.dashTimer = 0;
     drone.dashCooldown = 0;
+    shakeTimer = 0;
+    damageFlash = 0;
     obstacles = [];
     collectibles = [];
     particles = [];
@@ -202,6 +210,13 @@
     scoreDisplay.textContent = Math.floor(score);
     bestDisplay.textContent = bestScore;
     homeBestScore.textContent = bestScore;
+
+    const hearts = "♥".repeat(Math.max(0, drone.health)) + "♡".repeat(Math.max(0, drone.maxHealth - drone.health));
+    healthDisplay.textContent = hearts;
+    if (drone.health >= 3) healthDisplay.className = "hud-value health-high";
+    else if (drone.health === 2) healthDisplay.className = "hud-value health-mid";
+    else healthDisplay.className = "hud-value health-low";
+
     if (drone.shield) {
       shieldDisplay.textContent = "ACTIVE";
       shieldDisplay.className = "hud-value shield-on";
@@ -282,6 +297,32 @@
     gameOverOverlay.classList.remove("active");
     homeScreen.classList.add("active");
     updateHUD();
+  }
+
+  function applyDamage() {
+    if (state !== "playing" || drone.invulnTimer > 0) return;
+
+    if (drone.shield) {
+      drone.shield = false;
+      drone.invulnTimer = 50;
+      shakeTimer = 8;
+      playTone(260, 0.2, "square", 0.12);
+      spawnParticles(drone.x, drone.y, "#00ff9d", 18);
+      updateHUD();
+      return;
+    }
+
+    drone.health -= 1;
+    drone.invulnTimer = 60;
+    shakeTimer = 14;
+    damageFlash = 0.45;
+    playTone(180, 0.22, "sawtooth", 0.14);
+    spawnParticles(drone.x, drone.y, "#ff2a85", 20);
+    updateHUD();
+
+    if (drone.health <= 0) {
+      triggerGameOver();
+    }
   }
 
   function triggerGameOver() {
@@ -411,7 +452,7 @@
     drone.x += drone.vx * dt;
     drone.y += drone.vy * dt;
 
-    // Canvas boundaries
+    // Canvas boundaries (walls)
     const padX = drone.radius + 8;
     const padY = drone.radius + 6;
     if (drone.x < padX) {
@@ -423,18 +464,24 @@
     }
     if (drone.y < padY) {
       drone.y = padY;
-      drone.vy = 0;
+      drone.vy = 2.5;
+      applyDamage();
+      if (state !== "playing") return;
     } else if (drone.y > H - padY) {
       drone.y = H - padY;
-      drone.vy = 0;
+      drone.vy = -2.5;
+      applyDamage();
+      if (state !== "playing") return;
     }
 
     drone.tilt = drone.vy * 0.04 + drone.vx * 0.035;
     drone.rotorAngle += (drone.dashTimer > 0 ? 0.85 : 0.45) * dt;
 
-    if (drone.invulnTimer > 0) drone.invulnTimer -= dt;
-    if (drone.dashTimer > 0) drone.dashTimer -= dt;
+    if (drone.invulnTimer > 0) drone.invulnTimer = Math.max(0, drone.invulnTimer - dt);
+    if (drone.dashTimer > 0) drone.dashTimer = Math.max(0, drone.dashTimer - dt);
     if (drone.dashCooldown > 0) drone.dashCooldown = Math.max(0, drone.dashCooldown - dt);
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    if (damageFlash > 0) damageFlash = Math.max(0, damageFlash - 0.03 * dt);
 
     const spawnInterval = Math.max(54, Math.floor(110 - speed * 5));
     if (frameCount % spawnInterval === 0) spawnObstacle();
@@ -453,20 +500,15 @@
         playTone(660, 0.07, "sine", 0.08);
       }
 
-      const hitX = drone.x + drone.radius - 4 > ob.x && drone.x - drone.radius + 4 < ob.x + ob.w;
-      const hitTop = drone.y - drone.radius + 4 < ob.gapY;
-      const hitBottom = drone.y + drone.radius - 4 > ob.gapY + ob.gapHeight;
+      // Accurate circle-vs-rect collision check
+      const r = drone.radius - 3;
+      const hitX = drone.x + r > ob.x && drone.x - r < ob.x + ob.w;
+      const hitTop = drone.y - r < ob.gapY;
+      const hitBottom = drone.y + r > ob.gapY + ob.gapHeight;
 
-      if (hitX && (hitTop || hitBottom) && drone.invulnTimer <= 0) {
-        if (drone.shield) {
-          drone.shield = false;
-          drone.invulnTimer = 50;
-          playTone(260, 0.2, "square", 0.12);
-          spawnParticles(drone.x, drone.y, "#00ff9d", 18);
-        } else {
-          triggerGameOver();
-          return;
-        }
+      if (hitX && (hitTop || hitBottom)) {
+        applyDamage();
+        if (state !== "playing") return;
       }
 
       if (ob.x + ob.w < -40) obstacles.splice(i, 1);
@@ -639,6 +681,12 @@
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    ctx.save();
+
+    if (shakeTimer > 0) {
+      const mag = (shakeTimer / 14) * 6;
+      ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+    }
 
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, "#050811");
@@ -689,6 +737,13 @@
     ctx.globalAlpha = 1;
 
     drawDrone();
+
+    if (damageFlash > 0) {
+      ctx.fillStyle = `rgba(255, 42, 133, ${damageFlash})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
   }
 
   function loop(timestamp) {

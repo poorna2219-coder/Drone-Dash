@@ -358,6 +358,13 @@ body {
   color: var(--text-muted);
 }
 
+.hud-value.health-high { color: var(--green); }
+.hud-value.health-mid { color: var(--amber); }
+.hud-value.health-low {
+  color: var(--magenta);
+  text-shadow: 0 0 10px rgba(255, 42, 133, 0.6);
+}
+
 .icon-btn {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.15);
