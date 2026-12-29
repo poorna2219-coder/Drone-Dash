@@ -14,6 +14,7 @@
   const btnGameOverHome = document.getElementById("btnGameOverHome");
 
   // Settings elements
+  const settingMusic = document.getElementById("settingMusic");
   const settingSound = document.getElementById("settingSound");
   const settingParticles = document.getElementById("settingParticles");
   const settingThrust = document.getElementById("settingThrust");
@@ -83,6 +84,7 @@
   homeBestScore.textContent = bestScore;
 
   // Settings state
+  let musicEnabled = true;
   let soundEnabled = true;
   let particlesEnabled = true;
   let thrustMultiplier = 1.0;
@@ -143,6 +145,12 @@
   });
 
   // Settings listeners
+  settingMusic.addEventListener("change", () => {
+    musicEnabled = settingMusic.checked;
+    if (musicEnabled) startBgMusic();
+    else stopBgMusic();
+  });
+
   settingSound.addEventListener("change", () => {
     soundEnabled = settingSound.checked;
     muteBtn.textContent = soundEnabled ? "🔊" : "🔇";
@@ -163,27 +171,76 @@
     muteBtn.textContent = soundEnabled ? "🔊" : "🔇";
   });
 
-  // Web Audio API synthesizer
+  // Web Audio API synthesizer (Chrome-safe user-gesture unlock)
   let audioCtx = null;
-  function playTone(freq, duration, type = "sine", volume = 0.12) {
-    if (!soundEnabled) return;
+  let bgMusicTimer = null;
+  const BG_NOTES = [220, 261.63, 329.63, 293.66, 220, 261.63, 392.0, 329.63];
+  let bgStep = 0;
+
+  function ensureAudio() {
     if (!audioCtx) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
+      if (!AudioContext) return null;
       audioCtx = new AudioContext();
     }
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + duration);
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
   }
+
+  function playTone(freq, duration, type = "sine", volume = 0.12) {
+    if (!soundEnabled) return;
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+    gain.gain.setValueAtTime(volume, ctxAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start();
+    osc.stop(ctxAudio.currentTime + duration);
+  }
+
+  function startBgMusic() {
+    if (!musicEnabled || bgMusicTimer) return;
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    bgMusicTimer = setInterval(() => {
+      if (!musicEnabled || state !== "playing") return;
+      const ctxNow = ensureAudio();
+      if (!ctxNow) return;
+      const freq = BG_NOTES[bgStep % BG_NOTES.length];
+      bgStep++;
+      const osc = ctxNow.createOscillator();
+      const gain = ctxNow.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, ctxNow.currentTime);
+      gain.gain.setValueAtTime(0.035, ctxNow.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctxNow.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctxNow.destination);
+      osc.start();
+      osc.stop(ctxNow.currentTime + 0.35);
+    }, 380);
+  }
+
+  function stopBgMusic() {
+    if (bgMusicTimer) {
+      clearInterval(bgMusicTimer);
+      bgMusicTimer = null;
+    }
+  }
+
+  document.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      ensureAudio();
+      playTone(540, 0.05, "sine", 0.06);
+    });
+  });
 
   // Game state
   let state = "home"; // "home" | "playing" | "paused" | "gameover"
@@ -621,6 +678,7 @@
     resetGame();
     state = "playing";
     btnPause.textContent = "⏸️";
+    startBgMusic();
     playTone(520, 0.12, "triangle", 0.12);
   }
 
@@ -849,6 +907,7 @@
 
     if (keys.up) {
       drone.vy -= accel * dt;
+      if (frameCount % 8 === 0) playTone(160, 0.04, "sine", 0.025);
       if (particlesEnabled && frameCount % 3 === 0) {
         particles.push({
           x: drone.x - 10,
