@@ -62,22 +62,34 @@
   <section id="gameScreen" class="game-screen">
     <div class="game-wrapper">
       <header class="hud">
-        <button id="btnHome" class="icon-btn" title="Back to Home" aria-label="Back to Home">🏠</button>
+        <div class="hud-group">
+          <button id="btnHome" class="icon-btn" title="Back to Home" aria-label="Back to Home">🏠</button>
+          <button id="btnPause" class="icon-btn" title="Pause Game (P)" aria-label="Pause Game">⏸️</button>
+          <button id="btnHudRestart" class="icon-btn" title="Restart Game" aria-label="Restart Game">🔄</button>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">LEVEL</span>
+          <span id="levelDisplay" class="hud-value">LVL 1</span>
+        </div>
         <div class="hud-item">
           <span class="hud-label">HEALTH</span>
           <span id="healthDisplay" class="hud-value health-high">♥♥♥</span>
         </div>
         <div class="hud-item">
+          <span class="hud-label">BATTERY</span>
+          <span id="batteryDisplay" class="hud-value health-high">100%</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">COINS</span>
+          <span id="coinsDisplay" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">TIME</span>
+          <span id="timerDisplay" class="hud-value">00:00</span>
+        </div>
+        <div class="hud-item">
           <span class="hud-label">SCORE</span>
           <span id="scoreDisplay" class="hud-value">0</span>
-        </div>
-        <div class="hud-item">
-          <span class="hud-label">BEST</span>
-          <span id="bestDisplay" class="hud-value">0</span>
-        </div>
-        <div class="hud-item">
-          <span class="hud-label">SHIELD</span>
-          <span id="shieldDisplay" class="hud-value shield-off">OFF</span>
         </div>
         <div class="hud-item">
           <span class="hud-label">BOOST</span>
@@ -88,6 +100,19 @@
 
       <main class="canvas-container">
         <canvas id="gameCanvas" width="900" height="540"></canvas>
+
+        <!-- Pause Overlay -->
+        <div id="pauseOverlay" class="overlay">
+          <div class="overlay-card">
+            <h2 class="game-over-title" style="color: var(--cyan); text-shadow: 0 0 16px rgba(0, 240, 255, 0.5);">GAME PAUSED</h2>
+            <p class="subtitle">Take a breather, pilot. Your drone is hovering in stasis.</p>
+            <div class="overlay-actions">
+              <button id="btnResume" class="glow-btn primary">RESUME</button>
+              <button id="btnPauseRestart" class="glow-btn">RESTART</button>
+              <button id="btnPauseHome" class="glow-btn">MAIN MENU</button>
+            </div>
+          </div>
+        </div>
 
         <!-- Game Over Overlay -->
         <div id="gameOverOverlay" class="overlay">

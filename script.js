@@ -23,11 +23,19 @@
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
   const scoreDisplay = document.getElementById("scoreDisplay");
-  const bestDisplay = document.getElementById("bestDisplay");
+  const levelDisplay = document.getElementById("levelDisplay");
   const healthDisplay = document.getElementById("healthDisplay");
-  const shieldDisplay = document.getElementById("shieldDisplay");
+  const batteryDisplay = document.getElementById("batteryDisplay");
+  const coinsDisplay = document.getElementById("coinsDisplay");
+  const timerDisplay = document.getElementById("timerDisplay");
   const boostDisplay = document.getElementById("boostDisplay");
   const muteBtn = document.getElementById("muteBtn");
+  const btnPause = document.getElementById("btnPause");
+  const btnHudRestart = document.getElementById("btnHudRestart");
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  const btnResume = document.getElementById("btnResume");
+  const btnPauseRestart = document.getElementById("btnPauseRestart");
+  const btnPauseHome = document.getElementById("btnPauseHome");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const restartBtn = document.getElementById("restartBtn");
   const finalScoreEl = document.getElementById("finalScore");
@@ -49,7 +57,6 @@
   let currentLevel = "level1";
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
   homeBestScore.textContent = bestScore;
-  bestDisplay.textContent = bestScore;
 
   // Settings state
   let soundEnabled = true;
@@ -140,8 +147,11 @@
   }
 
   // Game state
-  let state = "home"; // "home" | "playing" | "gameover"
+  let state = "home"; // "home" | "playing" | "paused" | "gameover"
   let score = 0;
+  let coins = 0;
+  let elapsedSeconds = 0;
+  let battery = 100;
   let frameCount = 0;
   let speed = LEVELS[currentLevel].baseSpeed;
   let lastTime = 0;
@@ -186,6 +196,9 @@
   function resetGame() {
     const cfg = LEVELS[currentLevel];
     score = 0;
+    coins = 0;
+    elapsedSeconds = 0;
+    battery = 100;
     frameCount = 0;
     speed = cfg.baseSpeed;
     drone.x = 160;
@@ -208,22 +221,25 @@
 
   function updateHUD() {
     scoreDisplay.textContent = Math.floor(score);
-    bestDisplay.textContent = bestScore;
     homeBestScore.textContent = bestScore;
+    levelDisplay.textContent = `LVL ${currentLevel.replace("level", "")}`;
+    coinsDisplay.textContent = coins;
+
+    const mins = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+    const secs = String(Math.floor(elapsedSeconds % 60)).padStart(2, "0");
+    timerDisplay.textContent = `${mins}:${secs}`;
+
+    const bat = Math.max(0, Math.ceil(battery));
+    batteryDisplay.textContent = `${bat}%`;
+    if (bat > 50) batteryDisplay.className = "hud-value health-high";
+    else if (bat > 25) batteryDisplay.className = "hud-value health-mid";
+    else batteryDisplay.className = "hud-value health-low";
 
     const hearts = "♥".repeat(Math.max(0, drone.health)) + "♡".repeat(Math.max(0, drone.maxHealth - drone.health));
     healthDisplay.textContent = hearts;
     if (drone.health >= 3) healthDisplay.className = "hud-value health-high";
     else if (drone.health === 2) healthDisplay.className = "hud-value health-mid";
     else healthDisplay.className = "hud-value health-low";
-
-    if (drone.shield) {
-      shieldDisplay.textContent = "ACTIVE";
-      shieldDisplay.className = "hud-value shield-on";
-    } else {
-      shieldDisplay.textContent = "OFF";
-      shieldDisplay.className = "hud-value shield-off";
-    }
 
     if (drone.dashCooldown <= 0) {
       boostDisplay.textContent = "READY";
@@ -285,15 +301,31 @@
   function startGame() {
     homeScreen.classList.remove("active");
     gameScreen.classList.add("active");
+    pauseOverlay.classList.remove("active");
     gameOverOverlay.classList.remove("active");
     resetGame();
     state = "playing";
+    btnPause.textContent = "⏸️";
     playTone(520, 0.12, "triangle", 0.12);
+  }
+
+  function togglePause() {
+    if (state === "playing") {
+      state = "paused";
+      pauseOverlay.classList.add("active");
+      btnPause.textContent = "▶️";
+    } else if (state === "paused") {
+      state = "playing";
+      pauseOverlay.classList.remove("active");
+      btnPause.textContent = "⏸️";
+      lastTime = 0;
+    }
   }
 
   function goHome() {
     state = "home";
     gameScreen.classList.remove("active");
+    pauseOverlay.classList.remove("active");
     gameOverOverlay.classList.remove("active");
     homeScreen.classList.add("active");
     updateHUD();
@@ -347,7 +379,12 @@
 
   btnPlay.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
+  btnHudRestart.addEventListener("click", startGame);
+  btnPauseRestart.addEventListener("click", startGame);
+  btnPause.addEventListener("click", togglePause);
+  btnResume.addEventListener("click", togglePause);
   btnHome.addEventListener("click", goHome);
+  btnPauseHome.addEventListener("click", goHome);
   btnGameOverHome.addEventListener("click", goHome);
 
   function activateDash() {
@@ -362,6 +399,9 @@
 
   // Input listeners
   window.addEventListener("keydown", (e) => {
+    if (e.code === "KeyP") {
+      if (state === "playing" || state === "paused") togglePause();
+    }
     if (e.code === "Space") {
       if (state === "playing") {
         e.preventDefault();
@@ -409,6 +449,12 @@
 
     const cfg = LEVELS[currentLevel];
     frameCount++;
+    elapsedSeconds += dt / 60;
+    battery = Math.max(0, battery - (drone.dashTimer > 0 ? 0.18 : 0.035) * dt);
+    if (battery <= 0) {
+      triggerGameOver();
+      return;
+    }
     score += 0.12 * dt;
     const dashBonus = drone.dashTimer > 0 ? 3.5 : 0;
     speed = Math.min(cfg.maxSpeed, cfg.baseSpeed + score * 0.004) + dashBonus;
@@ -525,6 +571,8 @@
           playTone(880, 0.18, "triangle", 0.14);
           spawnParticles(c.x, c.y, "#00ff9d", 14);
         } else {
+          coins += 1;
+          battery = Math.min(100, battery + 12);
           score += 25;
           playTone(980, 0.1, "sine", 0.1);
           spawnParticles(c.x, c.y, "#ffb800", 12);
