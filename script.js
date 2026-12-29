@@ -60,8 +60,8 @@
       env: { skyTop: "#38bdf8", skyBottom: "#bae6fd", building: "#7dd3fc", isDay: true },
     },
     level2: {
-      num: 2, label: "CYBER STORM", baseSpeed: 4.4, maxSpeed: 8.5, gapBase: 185, oscChance: 0.28, targetScore: 400,
-      env: { skyTop: "#0b0516", skyBottom: "#1f0f38", building: "#170b2b" },
+      num: 2, label: "MOUNTAIN FLIGHT", baseSpeed: 4.5, maxSpeed: 8.6, gapBase: 168, oscChance: 0.4, targetScore: 400,
+      env: { skyTop: "#1e293b", skyBottom: "#475569", building: "#0f172a", isMountain: true },
     },
     level3: {
       num: 3, label: "PULSE GRID", baseSpeed: 5.0, maxSpeed: 9.5, gapBase: 175, oscChance: 0.42, targetScore: 550,
@@ -687,6 +687,14 @@
       drone.vx *= Math.pow(friction, dt);
     }
 
+    // Stronger wind gusts in Mountain Flight (Level 2)
+    if (currentLevel === "level2") {
+      const windX = Math.sin(frameCount * 0.03) * 0.14;
+      const windY = Math.cos(frameCount * 0.045) * 0.08;
+      drone.vx += windX * dt;
+      drone.vy += windY * dt;
+    }
+
     drone.vx = Math.max(-maxVel, Math.min(maxVel, drone.vx));
     drone.vy = Math.max(-maxVel, Math.min(maxVel, drone.vy));
 
@@ -977,19 +985,39 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = env.building;
-    for (const b of bgBuildings) {
-      ctx.fillRect(b.x, H - b.h, b.w, b.h);
-    }
-
-    if (env.isDay) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    if (env.isMountain) {
+      ctx.fillStyle = env.building;
+      for (const b of bgBuildings) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 15, H);
+        ctx.lineTo(b.x + b.w * 0.5, H - b.h);
+        ctx.lineTo(b.x + b.w + 15, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
       for (const c of bgClouds) {
         ctx.beginPath();
         ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
         ctx.arc(c.x + c.r * 0.8, c.y - 8, c.r * 0.85, 0, Math.PI * 2);
         ctx.arc(c.x + c.r * 1.6, c.y, c.r * 0.75, 0, Math.PI * 2);
         ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = env.building;
+      for (const b of bgBuildings) {
+        ctx.fillRect(b.x, H - b.h, b.w, b.h);
+      }
+
+      if (env.isDay) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        for (const c of bgClouds) {
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+          ctx.arc(c.x + c.r * 0.8, c.y - 8, c.r * 0.85, 0, Math.PI * 2);
+          ctx.arc(c.x + c.r * 1.6, c.y, c.r * 0.75, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 
