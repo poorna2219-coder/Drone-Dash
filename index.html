@@ -3,64 +3,210 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Drone Dash</title>
+  <title>Drone Dash — Futuristic Arcade</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="game-wrapper">
-    <header class="hud">
-      <div class="hud-item">
-        <span class="hud-label">SCORE</span>
-        <span id="scoreDisplay" class="hud-value">0</span>
-      </div>
-      <div class="hud-item">
-        <span class="hud-label">BEST</span>
-        <span id="bestDisplay" class="hud-value">0</span>
-      </div>
-      <div class="hud-item">
-        <span class="hud-label">SHIELD</span>
-        <span id="shieldDisplay" class="hud-value shield-off">OFF</span>
-      </div>
-      <button id="muteBtn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
-        🔊
-      </button>
-    </header>
+  <!-- Animated Futuristic Background -->
+  <div class="cyber-bg">
+    <div class="cyber-grid"></div>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+  </div>
 
-    <main class="canvas-container">
-      <canvas id="gameCanvas" width="900" height="540"></canvas>
+  <!-- HOMEPAGE -->
+  <section id="homeScreen" class="home-screen active">
+    <div class="home-container">
+      <div class="hero-badge">ARCADE EDITION • v2.0</div>
 
-      <!-- Start Screen Overlay -->
-      <div id="startOverlay" class="overlay active">
-        <div class="overlay-card">
-          <h1 class="game-title">DRONE <span>DASH</span></h1>
-          <p class="subtitle">Navigate the neon skyline. Dodge laser gates. Collect energy cells.</p>
-          <div class="controls-grid">
-            <div class="control-chip"><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Click</kbd> Thrust Up</div>
-            <div class="control-chip"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Strafe</div>
+      <!-- Animated Futuristic Drone -->
+      <div class="hero-drone-wrap" aria-hidden="true">
+        <div class="hero-drone">
+          <div class="rotor rotor-left"></div>
+          <div class="rotor rotor-right"></div>
+          <div class="drone-arm"></div>
+          <div class="drone-chassis">
+            <div class="drone-visor"></div>
           </div>
-          <button id="startBtn" class="primary-btn">LAUNCH DRONE</button>
+          <div class="drone-thruster"></div>
         </div>
       </div>
 
-      <!-- Game Over Overlay -->
-      <div id="gameOverOverlay" class="overlay">
-        <div class="overlay-card">
-          <h2 class="game-over-title">SYSTEM CRASH</h2>
-          <div id="newRecordBadge" class="record-badge hidden">NEW HIGH SCORE!</div>
-          <div class="final-stats">
-            <div class="stat-box">
-              <span class="stat-label">FINAL SCORE</span>
-              <span id="finalScore" class="stat-value">0</span>
+      <h1 class="hero-title">DRONE <span>DASH</span></h1>
+      <p class="hero-subtitle">
+        Pilot your cyber-quadcopter through high-voltage laser gates, collect energy cells, and dominate the neon skyline.
+      </p>
+
+      <div class="home-best">
+        HIGH SCORE: <span id="homeBestScore">0</span> • SECTOR: <span id="homeSectorLabel">NEON SKYLINE</span>
+      </div>
+
+      <!-- Glowing Menu Buttons -->
+      <nav class="menu-buttons" aria-label="Main Menu">
+        <button id="btnPlay" class="glow-btn primary">
+          <span class="btn-icon">▶</span> PLAY
+        </button>
+        <div class="menu-row">
+          <button id="btnLevels" class="glow-btn">LEVELS</button>
+          <button id="btnInstructions" class="glow-btn">INSTRUCTIONS</button>
+        </div>
+        <div class="menu-row">
+          <button id="btnSettings" class="glow-btn">SETTINGS</button>
+          <button id="btnAbout" class="glow-btn">ABOUT</button>
+        </div>
+      </nav>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="gameScreen" class="game-screen">
+    <div class="game-wrapper">
+      <header class="hud">
+        <button id="btnHome" class="icon-btn" title="Back to Home" aria-label="Back to Home">🏠</button>
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span id="scoreDisplay" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">BEST</span>
+          <span id="bestDisplay" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">SHIELD</span>
+          <span id="shieldDisplay" class="hud-value shield-off">OFF</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </header>
+
+      <main class="canvas-container">
+        <canvas id="gameCanvas" width="900" height="540"></canvas>
+
+        <!-- Game Over Overlay -->
+        <div id="gameOverOverlay" class="overlay">
+          <div class="overlay-card">
+            <h2 class="game-over-title">SYSTEM CRASH</h2>
+            <div id="newRecordBadge" class="record-badge hidden">NEW HIGH SCORE!</div>
+            <div class="final-stats">
+              <div class="stat-box">
+                <span class="stat-label">FINAL SCORE</span>
+                <span id="finalScore" class="stat-value">0</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">BEST SCORE</span>
+                <span id="finalBest" class="stat-value">0</span>
+              </div>
             </div>
-            <div class="stat-box">
-              <span class="stat-label">BEST SCORE</span>
-              <span id="finalBest" class="stat-value">0</span>
+            <div class="overlay-actions">
+              <button id="restartBtn" class="glow-btn primary">RELAUNCH</button>
+              <button id="btnGameOverHome" class="glow-btn">MAIN MENU</button>
             </div>
           </div>
-          <button id="restartBtn" class="primary-btn">RELAUNCH</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- LEVELS MODAL -->
+  <div id="levelsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="levelsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="levelsTitle">SELECT SECTOR</h2>
+        <button class="close-modal" data-close="levelsModal" aria-label="Close">✕</button>
+      </div>
+      <div class="levels-list">
+        <button class="level-card active" data-level="easy">
+          <div class="level-info">
+            <h3>SECTOR 01: NEON SKYLINE</h3>
+            <p>Standard speed • Wide laser gates • Ideal for rookies</p>
+          </div>
+          <span class="level-tag easy">EASY</span>
+        </button>
+        <button class="level-card" data-level="medium">
+          <div class="level-info">
+            <h3>SECTOR 02: CYBER STORM</h3>
+            <p>Faster thrusters • Moving laser gates • Balanced challenge</p>
+          </div>
+          <span class="level-tag medium">MEDIUM</span>
+        </button>
+        <button class="level-card" data-level="hard">
+          <div class="level-info">
+            <h3>SECTOR 03: OMEGA CORE</h3>
+            <p>Hyper speed • Tighter gates • For elite pilots only</p>
+          </div>
+          <span class="level-tag hard">HARD</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTRUCTIONS MODAL -->
+  <div id="instructionsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="instructionsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="instructionsTitle">FLIGHT MANUAL</h2>
+        <button class="close-modal" data-close="instructionsModal" aria-label="Close">✕</button>
+      </div>
+      <div class="instructions-body">
+        <div class="info-block">
+          <h4>CONTROLS</h4>
+          <p><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> or <kbd>Click / Tap</kbd> — Thrust Upward</p>
+          <p><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> — Strafe Left / Right</p>
+        </div>
+        <div class="info-block">
+          <h4>HAZARDS &amp; ITEMS</h4>
+          <p><span class="dot pink"></span> <strong>Laser Gates:</strong> Avoid hitting the top/bottom barriers.</p>
+          <p><span class="dot amber"></span> <strong>Energy Cells:</strong> Collect for +25 bonus points.</p>
+          <p><span class="dot green"></span> <strong>Shield Core:</strong> Absorbs 1 collision automatically.</p>
         </div>
       </div>
-    </main>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">SYSTEM SETTINGS</h2>
+        <button class="close-modal" data-close="settingsModal" aria-label="Close">✕</button>
+      </div>
+      <div class="settings-body">
+        <label class="setting-row">
+          <span>Sound Effects (Web Audio)</span>
+          <input type="checkbox" id="settingSound" checked />
+        </label>
+        <label class="setting-row">
+          <span>Thruster Particles</span>
+          <input type="checkbox" id="settingParticles" checked />
+        </label>
+        <div class="setting-row column">
+          <div class="range-header">
+            <span>Thrust Power</span>
+            <span id="thrustValueLabel">100%</span>
+          </div>
+          <input type="range" id="settingThrust" min="80" max="130" value="100" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT MODAL -->
+  <div id="aboutModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="aboutTitle">ABOUT DRONE DASH</h2>
+        <button class="close-modal" data-close="aboutModal" aria-label="Close">✕</button>
+      </div>
+      <div class="about-body">
+        <p>
+          <strong>Drone Dash</strong> is a lightweight, zero-dependency futuristic arcade game built purely with
+          <strong>HTML5 Canvas</strong>, <strong>CSS3</strong>, and <strong>Vanilla JavaScript</strong>.
+        </p>
+        <p>
+          Designed to run smoothly in Google Chrome with synthesized Web Audio sound effects, local high-score tracking, and responsive controls.
+        </p>
+        <div class="about-meta">Version 2.0 • Pure Web Edition</div>
+      </div>
+    </div>
   </div>
 
   <script src="script.js"></script>

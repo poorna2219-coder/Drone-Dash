@@ -1,15 +1,32 @@
 (() => {
+  // Screens & Modals
+  const homeScreen = document.getElementById("homeScreen");
+  const gameScreen = document.getElementById("gameScreen");
+  const homeBestScore = document.getElementById("homeBestScore");
+  const homeSectorLabel = document.getElementById("homeSectorLabel");
+
+  const btnPlay = document.getElementById("btnPlay");
+  const btnLevels = document.getElementById("btnLevels");
+  const btnInstructions = document.getElementById("btnInstructions");
+  const btnSettings = document.getElementById("btnSettings");
+  const btnAbout = document.getElementById("btnAbout");
+  const btnHome = document.getElementById("btnHome");
+  const btnGameOverHome = document.getElementById("btnGameOverHome");
+
+  // Settings elements
+  const settingSound = document.getElementById("settingSound");
+  const settingParticles = document.getElementById("settingParticles");
+  const settingThrust = document.getElementById("settingThrust");
+  const thrustValueLabel = document.getElementById("thrustValueLabel");
+
+  // Canvas & HUD
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
-
   const scoreDisplay = document.getElementById("scoreDisplay");
   const bestDisplay = document.getElementById("bestDisplay");
   const shieldDisplay = document.getElementById("shieldDisplay");
   const muteBtn = document.getElementById("muteBtn");
-
-  const startOverlay = document.getElementById("startOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
-  const startBtn = document.getElementById("startBtn");
   const restartBtn = document.getElementById("restartBtn");
   const finalScoreEl = document.getElementById("finalScore");
   const finalBestEl = document.getElementById("finalBest");
@@ -19,23 +36,87 @@
   const H = canvas.height;
   const BEST_KEY = "drone_dash_best_score";
 
+  const LEVELS = {
+    easy: { label: "NEON SKYLINE", baseSpeed: 3.8, maxSpeed: 8.0, gapBase: 195, oscChance: 0.15 },
+    medium: { label: "CYBER STORM", baseSpeed: 4.8, maxSpeed: 9.8, gapBase: 175, oscChance: 0.38 },
+    hard: { label: "OMEGA CORE", baseSpeed: 5.8, maxSpeed: 11.5, gapBase: 155, oscChance: 0.6 },
+  };
+
+  let currentLevel = "easy";
   let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+  homeBestScore.textContent = bestScore;
   bestDisplay.textContent = bestScore;
 
-  // Web Audio API synthesizer (no external audio files needed)
-  let audioCtx = null;
-  let isMuted = false;
+  // Settings state
+  let soundEnabled = true;
+  let particlesEnabled = true;
+  let thrustMultiplier = 1.0;
 
+  // Modal helpers
+  function openModal(id) {
+    document.getElementById(id).classList.add("active");
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("active");
+  }
+
+  btnLevels.addEventListener("click", () => openModal("levelsModal"));
+  btnInstructions.addEventListener("click", () => openModal("instructionsModal"));
+  btnSettings.addEventListener("click", () => openModal("settingsModal"));
+  btnAbout.addEventListener("click", () => openModal("aboutModal"));
+
+  document.querySelectorAll(".close-modal").forEach((btn) => {
+    btn.addEventListener("click", () => closeModal(btn.dataset.close));
+  });
+
+  document.querySelectorAll(".modal").forEach((modal) => {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("active");
+    });
+  });
+
+  // Level selection
+  document.querySelectorAll(".level-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".level-card").forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+      currentLevel = card.dataset.level;
+      homeSectorLabel.textContent = LEVELS[currentLevel].label;
+      closeModal("levelsModal");
+    });
+  });
+
+  // Settings listeners
+  settingSound.addEventListener("change", () => {
+    soundEnabled = settingSound.checked;
+    muteBtn.textContent = soundEnabled ? "🔊" : "🔇";
+  });
+
+  settingParticles.addEventListener("change", () => {
+    particlesEnabled = settingParticles.checked;
+  });
+
+  settingThrust.addEventListener("input", () => {
+    thrustMultiplier = Number(settingThrust.value) / 100;
+    thrustValueLabel.textContent = `${settingThrust.value}%`;
+  });
+
+  muteBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    settingSound.checked = soundEnabled;
+    muteBtn.textContent = soundEnabled ? "🔊" : "🔇";
+  });
+
+  // Web Audio API synthesizer
+  let audioCtx = null;
   function playTone(freq, duration, type = "sine", volume = 0.12) {
-    if (isMuted) return;
+    if (!soundEnabled) return;
     if (!audioCtx) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return;
       audioCtx = new AudioContext();
     }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = type;
@@ -48,23 +129,14 @@
     osc.stop(audioCtx.currentTime + duration);
   }
 
-  muteBtn.addEventListener("click", () => {
-    isMuted = !isMuted;
-    muteBtn.textContent = isMuted ? "🔇" : "🔊";
-  });
-
   // Game state
-  let state = "start"; // "start" | "playing" | "gameover"
+  let state = "home"; // "home" | "playing" | "gameover"
   let score = 0;
   let frameCount = 0;
-  let speed = 4.2;
+  let speed = LEVELS[currentLevel].baseSpeed;
   let lastTime = 0;
 
-  const keys = {
-    up: false,
-    left: false,
-    right: false,
-  };
+  const keys = { up: false, left: false, right: false };
 
   const drone = {
     x: 160,
@@ -96,9 +168,10 @@
   }
 
   function resetGame() {
+    const cfg = LEVELS[currentLevel];
     score = 0;
     frameCount = 0;
-    speed = 4.2;
+    speed = cfg.baseSpeed;
     drone.x = 160;
     drone.y = H / 2;
     drone.vx = 0;
@@ -115,6 +188,7 @@
   function updateHUD() {
     scoreDisplay.textContent = Math.floor(score);
     bestDisplay.textContent = bestScore;
+    homeBestScore.textContent = bestScore;
     if (drone.shield) {
       shieldDisplay.textContent = "ACTIVE";
       shieldDisplay.className = "hud-value shield-on";
@@ -125,6 +199,7 @@
   }
 
   function spawnParticles(x, y, color, count = 12) {
+    if (!particlesEnabled) return;
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const spd = 1 + Math.random() * 4;
@@ -142,7 +217,8 @@
   }
 
   function spawnObstacle() {
-    const gapHeight = Math.max(125, 185 - speed * 5);
+    const cfg = LEVELS[currentLevel];
+    const gapHeight = Math.max(120, cfg.gapBase - speed * 4.5);
     const minTop = 55;
     const maxTop = H - gapHeight - 55;
     const gapY = minTop + Math.random() * (maxTop - minTop);
@@ -153,11 +229,10 @@
       gapY,
       gapHeight,
       passed: false,
-      oscillate: score > 150 && Math.random() < 0.35,
+      oscillate: score > 100 && Math.random() < cfg.oscChance,
       oscPhase: Math.random() * Math.PI * 2,
     });
 
-    // Spawn energy cell or shield inside or near the gap
     if (Math.random() < 0.7) {
       const isShield = !drone.shield && Math.random() < 0.14;
       collectibles.push({
@@ -171,11 +246,20 @@
   }
 
   function startGame() {
+    homeScreen.classList.remove("active");
+    gameScreen.classList.add("active");
+    gameOverOverlay.classList.remove("active");
     resetGame();
     state = "playing";
-    startOverlay.classList.remove("active");
-    gameOverOverlay.classList.remove("active");
     playTone(520, 0.12, "triangle", 0.12);
+  }
+
+  function goHome() {
+    state = "home";
+    gameScreen.classList.remove("active");
+    gameOverOverlay.classList.remove("active");
+    homeScreen.classList.add("active");
+    updateHUD();
   }
 
   function triggerGameOver() {
@@ -198,12 +282,16 @@
     gameOverOverlay.classList.add("active");
   }
 
+  btnPlay.addEventListener("click", startGame);
+  restartBtn.addEventListener("click", startGame);
+  btnHome.addEventListener("click", goHome);
+  btnGameOverHome.addEventListener("click", goHome);
+
   // Input listeners
   window.addEventListener("keydown", (e) => {
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
-      e.preventDefault();
-      if (state === "start") startGame();
-      else if (state === "gameover") startGame();
+      if (state === "playing") e.preventDefault();
+      if (state === "gameover") startGame();
       keys.up = true;
     }
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
@@ -223,11 +311,7 @@
     keys.up = false;
   });
 
-  startBtn.addEventListener("click", startGame);
-  restartBtn.addEventListener("click", startGame);
-
   function update(dt) {
-    // Background parallax
     for (const b of bgBuildings) {
       b.x -= speed * b.speedFactor * dt;
       if (b.x + b.w < 0) {
@@ -238,17 +322,17 @@
 
     if (state !== "playing") return;
 
+    const cfg = LEVELS[currentLevel];
     frameCount++;
     score += 0.12 * dt;
-    speed = Math.min(9.5, 4.2 + score * 0.004);
+    speed = Math.min(cfg.maxSpeed, cfg.baseSpeed + score * 0.004);
 
-    // Drone physics
     const gravity = 0.42;
-    const thrust = -0.88;
+    const thrust = -0.88 * thrustMultiplier;
 
     if (keys.up) {
       drone.vy += thrust * dt;
-      if (frameCount % 3 === 0) {
+      if (particlesEnabled && frameCount % 3 === 0) {
         particles.push({
           x: drone.x - 10,
           y: drone.y + 8,
@@ -267,18 +351,16 @@
     drone.vy = Math.max(-8.5, Math.min(8.5, drone.vy));
     drone.y += drone.vy * dt;
 
-    // Horizontal strafe
     if (keys.left) drone.vx = -4.2;
     else if (keys.right) drone.vx = 4.2;
     else drone.vx *= 0.85;
 
     drone.x = Math.max(40, Math.min(W - 120, drone.x + drone.vx * dt));
-    drone.tilt = (drone.vy * 0.04) + (drone.vx * 0.03);
+    drone.tilt = drone.vy * 0.04 + drone.vx * 0.03;
     drone.rotorAngle += 0.45 * dt;
 
     if (drone.invulnTimer > 0) drone.invulnTimer -= dt;
 
-    // Ceiling / Floor collision
     if (drone.y - drone.radius < 0 || drone.y + drone.radius > H) {
       if (drone.shield) {
         drone.shield = false;
@@ -293,13 +375,9 @@
       }
     }
 
-    // Spawn obstacles
-    const spawnInterval = Math.max(58, Math.floor(110 - speed * 5));
-    if (frameCount % spawnInterval === 0) {
-      spawnObstacle();
-    }
+    const spawnInterval = Math.max(54, Math.floor(110 - speed * 5));
+    if (frameCount % spawnInterval === 0) spawnObstacle();
 
-    // Update obstacles
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const ob = obstacles[i];
       ob.x -= speed * dt;
@@ -314,7 +392,6 @@
         playTone(660, 0.07, "sine", 0.08);
       }
 
-      // Collision check
       const hitX = drone.x + drone.radius - 4 > ob.x && drone.x - drone.radius + 4 < ob.x + ob.w;
       const hitTop = drone.y - drone.radius + 4 < ob.gapY;
       const hitBottom = drone.y + drone.radius - 4 > ob.gapY + ob.gapHeight;
@@ -331,20 +408,15 @@
         }
       }
 
-      if (ob.x + ob.w < -40) {
-        obstacles.splice(i, 1);
-      }
+      if (ob.x + ob.w < -40) obstacles.splice(i, 1);
     }
 
-    // Update collectibles
     for (let i = collectibles.length - 1; i >= 0; i--) {
       const c = collectibles[i];
       c.x -= speed * dt;
       c.pulse += 0.1 * dt;
 
-      const dx = drone.x - c.x;
-      const dy = drone.y - c.y;
-      if (Math.hypot(dx, dy) < drone.radius + c.r) {
+      if (Math.hypot(drone.x - c.x, drone.y - c.y) < drone.radius + c.r) {
         if (c.type === "shield") {
           drone.shield = true;
           playTone(880, 0.18, "triangle", 0.14);
@@ -361,7 +433,6 @@
       if (c.x < -30) collectibles.splice(i, 1);
     }
 
-    // Update particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
@@ -382,7 +453,6 @@
       ctx.globalAlpha = 0.45;
     }
 
-    // Shield aura
     if (drone.shield) {
       ctx.beginPath();
       ctx.arc(0, 0, drone.radius + 9, 0, Math.PI * 2);
@@ -391,7 +461,6 @@
       ctx.stroke();
     }
 
-    // Drone arms
     ctx.strokeStyle = "#8a9bb8";
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -399,7 +468,6 @@
     ctx.lineTo(16, -6);
     ctx.stroke();
 
-    // Spinning rotors
     const rotorW = 10 + Math.sin(drone.rotorAngle) * 8;
     ctx.strokeStyle = "#00f0ff";
     ctx.lineWidth = 2.5;
@@ -410,7 +478,6 @@
     ctx.lineTo(16 + rotorW, -10);
     ctx.stroke();
 
-    // Drone body
     ctx.fillStyle = "#162447";
     ctx.strokeStyle = "#00f0ff";
     ctx.lineWidth = 2;
@@ -419,7 +486,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Visor / Eye
     ctx.fillStyle = "#00f0ff";
     ctx.beginPath();
     ctx.arc(6, 1, 4, 0, Math.PI * 2);
@@ -431,41 +497,34 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);
 
-    // Sky gradient
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, "#050811");
     grad.addColorStop(1, "#0d1629");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Parallax city skyline
     ctx.fillStyle = "#0c1424";
     for (const b of bgBuildings) {
       ctx.fillRect(b.x, H - b.h, b.w, b.h);
     }
 
-    // Obstacles (Laser Gates)
     for (const ob of obstacles) {
       ctx.fillStyle = "#1b1026";
       ctx.strokeStyle = "#ff2a85";
       ctx.lineWidth = 2;
 
-      // Top pillar
       ctx.fillRect(ob.x, 0, ob.w, ob.gapY);
       ctx.strokeRect(ob.x, 0, ob.w, ob.gapY);
 
-      // Bottom pillar
       const bottomY = ob.gapY + ob.gapHeight;
       ctx.fillRect(ob.x, bottomY, ob.w, H - bottomY);
       ctx.strokeRect(ob.x, bottomY, ob.w, H - bottomY);
 
-      // Glowing laser core
       ctx.fillStyle = "rgba(255, 42, 133, 0.35)";
       ctx.fillRect(ob.x + ob.w / 2 - 3, 0, 6, ob.gapY);
       ctx.fillRect(ob.x + ob.w / 2 - 3, bottomY, 6, H - bottomY);
     }
 
-    // Collectibles
     for (const c of collectibles) {
       const pulseR = c.r + Math.sin(c.pulse) * 2;
       ctx.beginPath();
@@ -477,7 +536,6 @@
       ctx.stroke();
     }
 
-    // Particles
     for (const p of particles) {
       ctx.globalAlpha = Math.max(0, p.life);
       ctx.fillStyle = p.color;
