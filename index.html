@@ -78,6 +78,7 @@
         <div class="hud-item">
           <span class="hud-label">BATTERY</span>
           <span id="batteryDisplay" class="hud-value health-high">100%</span>
+          <div class="battery-bar"><div id="batteryFill" class="battery-fill"></div></div>
         </div>
         <div class="hud-item">
           <span class="hud-label">COINS</span>
@@ -117,7 +118,7 @@
         <!-- Game Over Overlay -->
         <div id="gameOverOverlay" class="overlay">
           <div class="overlay-card">
-            <h2 class="game-over-title">SYSTEM CRASH</h2>
+            <h2 id="gameOverTitle" class="game-over-title">SYSTEM CRASH</h2>
             <div id="newRecordBadge" class="record-badge hidden">NEW HIGH SCORE!</div>
             <div class="final-stats">
               <div class="stat-box">

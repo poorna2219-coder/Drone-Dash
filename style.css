@@ -373,6 +373,32 @@ body {
   text-shadow: 0 0 10px rgba(255, 42, 133, 0.6);
 }
 
+.battery-bar {
+  width: 64px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.battery-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--green);
+  transition: width 0.15s ease, background 0.2s ease;
+}
+
+.battery-fill.low {
+  background: var(--magenta);
+  animation: pulseLow 0.7s ease-in-out infinite;
+}
+
+@keyframes pulseLow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
 .icon-btn {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.15);

@@ -26,6 +26,8 @@
   const levelDisplay = document.getElementById("levelDisplay");
   const healthDisplay = document.getElementById("healthDisplay");
   const batteryDisplay = document.getElementById("batteryDisplay");
+  const batteryFill = document.getElementById("batteryFill");
+  const gameOverTitle = document.getElementById("gameOverTitle");
   const coinsDisplay = document.getElementById("coinsDisplay");
   const timerDisplay = document.getElementById("timerDisplay");
   const boostDisplay = document.getElementById("boostDisplay");
@@ -152,6 +154,7 @@
   let coins = 0;
   let elapsedSeconds = 0;
   let battery = 100;
+  let lowBatteryWarned = false;
   let frameCount = 0;
   let speed = LEVELS[currentLevel].baseSpeed;
   let lastTime = 0;
@@ -199,6 +202,7 @@
     coins = 0;
     elapsedSeconds = 0;
     battery = 100;
+    lowBatteryWarned = false;
     frameCount = 0;
     speed = cfg.baseSpeed;
     drone.x = 160;
@@ -231,9 +235,20 @@
 
     const bat = Math.max(0, Math.ceil(battery));
     batteryDisplay.textContent = `${bat}%`;
-    if (bat > 50) batteryDisplay.className = "hud-value health-high";
-    else if (bat > 25) batteryDisplay.className = "hud-value health-mid";
-    else batteryDisplay.className = "hud-value health-low";
+    batteryFill.style.width = `${bat}%`;
+    if (bat > 50) {
+      batteryDisplay.className = "hud-value health-high";
+      batteryFill.className = "battery-fill";
+      batteryFill.style.background = "var(--green)";
+    } else if (bat > 25) {
+      batteryDisplay.className = "hud-value health-mid";
+      batteryFill.className = "battery-fill";
+      batteryFill.style.background = "var(--amber)";
+    } else {
+      batteryDisplay.className = "hud-value health-low";
+      batteryFill.className = "battery-fill low";
+      batteryFill.style.background = "var(--magenta)";
+    }
 
     const hearts = "♥".repeat(Math.max(0, drone.health)) + "♡".repeat(Math.max(0, drone.maxHealth - drone.health));
     healthDisplay.textContent = hearts;
@@ -323,12 +338,13 @@
       });
     }
 
-    // Spawn Collectibles: Coin, Energy Ring, or Battery
-    if (Math.random() < 0.78) {
+    // Spawn Collectibles: Coin, Energy Ring, or Battery (more batteries when low)
+    if (Math.random() < 0.8) {
       const cRoll = Math.random();
+      const batChance = battery < 45 ? 0.34 : 0.2;
       let type = "coin";
-      if (cRoll < 0.18) type = "battery";
-      else if (cRoll < 0.34) type = "ring";
+      if (cRoll < batChance) type = "battery";
+      else if (cRoll < batChance + 0.16) type = "ring";
 
       collectibles.push({
         x: W + 65,
@@ -399,8 +415,9 @@
     }
   }
 
-  function triggerGameOver() {
+  function triggerGameOver(reason = "SYSTEM CRASH") {
     state = "gameover";
+    gameOverTitle.textContent = reason;
     playTone(140, 0.35, "sawtooth", 0.16);
     spawnParticles(drone.x, drone.y, "#ff2a85", 26);
 
@@ -492,9 +509,15 @@
     const cfg = LEVELS[currentLevel];
     frameCount++;
     elapsedSeconds += dt / 60;
-    battery = Math.max(0, battery - (drone.dashTimer > 0 ? 0.18 : 0.035) * dt);
+    battery = Math.max(0, battery - (drone.dashTimer > 0 ? 0.09 : 0.022) * dt);
+    if (battery <= 25 && !lowBatteryWarned) {
+      lowBatteryWarned = true;
+      playTone(320, 0.18, "square", 0.1);
+    } else if (battery > 30) {
+      lowBatteryWarned = false;
+    }
     if (battery <= 0) {
-      triggerGameOver();
+      triggerGameOver("BATTERY DEPLETED");
       return;
     }
     score += 0.12 * dt;
@@ -926,6 +949,15 @@
     ctx.globalAlpha = 1;
 
     drawDrone();
+
+    if (state === "playing" && battery <= 25 && Math.floor(frameCount / 18) % 2 === 0) {
+      ctx.save();
+      ctx.fillStyle = "#ff2a85";
+      ctx.font = "bold 16px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚠ LOW BATTERY — COLLECT BATTERY PACKS", W / 2, 34);
+      ctx.restore();
+    }
 
     if (damageFlash > 0) {
       ctx.fillStyle = `rgba(255, 42, 133, ${damageFlash})`;
