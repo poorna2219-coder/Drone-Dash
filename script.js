@@ -25,6 +25,7 @@
   const scoreDisplay = document.getElementById("scoreDisplay");
   const bestDisplay = document.getElementById("bestDisplay");
   const shieldDisplay = document.getElementById("shieldDisplay");
+  const boostDisplay = document.getElementById("boostDisplay");
   const muteBtn = document.getElementById("muteBtn");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const restartBtn = document.getElementById("restartBtn");
@@ -144,7 +145,7 @@
   let speed = LEVELS[currentLevel].baseSpeed;
   let lastTime = 0;
 
-  const keys = { up: false, left: false, right: false };
+  const keys = { up: false, down: false, left: false, right: false };
 
   const drone = {
     x: 160,
@@ -156,6 +157,8 @@
     shield: false,
     invulnTimer: 0,
     rotorAngle: 0,
+    dashTimer: 0,
+    dashCooldown: 0,
   };
 
   let obstacles = [];
@@ -187,6 +190,8 @@
     drone.tilt = 0;
     drone.shield = false;
     drone.invulnTimer = 0;
+    drone.dashTimer = 0;
+    drone.dashCooldown = 0;
     obstacles = [];
     collectibles = [];
     particles = [];
@@ -203,6 +208,15 @@
     } else {
       shieldDisplay.textContent = "OFF";
       shieldDisplay.className = "hud-value shield-off";
+    }
+
+    if (drone.dashCooldown <= 0) {
+      boostDisplay.textContent = "READY";
+      boostDisplay.className = "hud-value shield-on";
+    } else {
+      const secs = (drone.dashCooldown / 60).toFixed(1);
+      boostDisplay.textContent = `${secs}s`;
+      boostDisplay.className = "hud-value shield-off";
     }
   }
 
@@ -295,19 +309,41 @@
   btnHome.addEventListener("click", goHome);
   btnGameOverHome.addEventListener("click", goHome);
 
+  function activateDash() {
+    if (state !== "playing" || drone.dashCooldown > 0) return;
+    drone.dashTimer = 18; // ~0.3s phase dash
+    drone.dashCooldown = 240; // 4s cooldown at 60fps
+    drone.invulnTimer = Math.max(drone.invulnTimer, 22);
+    drone.vx = Math.max(drone.vx, 4.5);
+    playTone(760, 0.16, "sawtooth", 0.12);
+    spawnParticles(drone.x, drone.y, "#00f0ff", 18);
+  }
+
   // Input listeners
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+    if (e.code === "Space") {
+      if (state === "playing") {
+        e.preventDefault();
+        activateDash();
+      } else if (state === "gameover") {
+        startGame();
+      }
+    }
+    if (e.code === "ArrowUp" || e.code === "KeyW") {
       if (state === "playing") e.preventDefault();
-      if (state === "gameover") startGame();
       keys.up = true;
+    }
+    if (e.code === "ArrowDown" || e.code === "KeyS") {
+      if (state === "playing") e.preventDefault();
+      keys.down = true;
     }
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
   });
 
   window.addEventListener("keyup", (e) => {
-    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") keys.up = false;
+    if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = false;
+    if (e.code === "ArrowDown" || e.code === "KeyS") keys.down = false;
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
   });
@@ -333,13 +369,16 @@
     const cfg = LEVELS[currentLevel];
     frameCount++;
     score += 0.12 * dt;
-    speed = Math.min(cfg.maxSpeed, cfg.baseSpeed + score * 0.004);
+    const dashBonus = drone.dashTimer > 0 ? 3.5 : 0;
+    speed = Math.min(cfg.maxSpeed, cfg.baseSpeed + score * 0.004) + dashBonus;
 
-    const gravity = 0.42;
-    const thrust = -0.88 * thrustMultiplier;
+    // Smooth 4-way acceleration & damping
+    const accel = 0.65 * thrustMultiplier;
+    const maxVel = 6.8 * thrustMultiplier;
+    const friction = 0.88;
 
     if (keys.up) {
-      drone.vy += thrust * dt;
+      drone.vy -= accel * dt;
       if (particlesEnabled && frameCount % 3 === 0) {
         particles.push({
           x: drone.x - 10,
@@ -352,36 +391,50 @@
           color: "#00f0ff",
         });
       }
+    } else if (keys.down) {
+      drone.vy += accel * dt;
     } else {
-      drone.vy += gravity * dt;
+      drone.vy *= Math.pow(friction, dt);
     }
 
-    drone.vy = Math.max(-8.5, Math.min(8.5, drone.vy));
+    if (keys.left) {
+      drone.vx -= accel * dt;
+    } else if (keys.right) {
+      drone.vx += accel * dt;
+    } else {
+      drone.vx *= Math.pow(friction, dt);
+    }
+
+    drone.vx = Math.max(-maxVel, Math.min(maxVel, drone.vx));
+    drone.vy = Math.max(-maxVel, Math.min(maxVel, drone.vy));
+
+    drone.x += drone.vx * dt;
     drone.y += drone.vy * dt;
 
-    if (keys.left) drone.vx = -4.2;
-    else if (keys.right) drone.vx = 4.2;
-    else drone.vx *= 0.85;
+    // Canvas boundaries
+    const padX = drone.radius + 8;
+    const padY = drone.radius + 6;
+    if (drone.x < padX) {
+      drone.x = padX;
+      drone.vx = 0;
+    } else if (drone.x > W - 90) {
+      drone.x = W - 90;
+      drone.vx = 0;
+    }
+    if (drone.y < padY) {
+      drone.y = padY;
+      drone.vy = 0;
+    } else if (drone.y > H - padY) {
+      drone.y = H - padY;
+      drone.vy = 0;
+    }
 
-    drone.x = Math.max(40, Math.min(W - 120, drone.x + drone.vx * dt));
-    drone.tilt = drone.vy * 0.04 + drone.vx * 0.03;
-    drone.rotorAngle += 0.45 * dt;
+    drone.tilt = drone.vy * 0.04 + drone.vx * 0.035;
+    drone.rotorAngle += (drone.dashTimer > 0 ? 0.85 : 0.45) * dt;
 
     if (drone.invulnTimer > 0) drone.invulnTimer -= dt;
-
-    if (drone.y - drone.radius < 0 || drone.y + drone.radius > H) {
-      if (drone.shield) {
-        drone.shield = false;
-        drone.invulnTimer = 45;
-        drone.y = Math.max(drone.radius + 4, Math.min(H - drone.radius - 4, drone.y));
-        drone.vy = 0;
-        playTone(260, 0.2, "square", 0.12);
-        spawnParticles(drone.x, drone.y, "#00ff9d", 16);
-      } else {
-        triggerGameOver();
-        return;
-      }
-    }
+    if (drone.dashTimer > 0) drone.dashTimer -= dt;
+    if (drone.dashCooldown > 0) drone.dashCooldown = Math.max(0, drone.dashCooldown - dt);
 
     const spawnInterval = Math.max(54, Math.floor(110 - speed * 5));
     if (frameCount % spawnInterval === 0) spawnObstacle();
