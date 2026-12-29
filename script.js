@@ -72,8 +72,8 @@
       env: { skyTop: "#451a03", skyBottom: "#b45309", building: "#78350f", isDesert: true },
     },
     level5: {
-      num: 5, label: "OMEGA CORE", baseSpeed: 6.2, maxSpeed: 11.8, gapBase: 152, oscChance: 0.7, targetScore: 900,
-      env: { skyTop: "#140e04", skyBottom: "#2e1f08", building: "#211606" },
+      num: 5, label: "FINAL SKY MISSION", baseSpeed: 6.4, maxSpeed: 12.2, gapBase: 138, oscChance: 0.78, targetScore: 900,
+      env: { skyTop: "#09041a", skyBottom: "#31105e", building: "#1e1b4b", isFinalSky: true },
     },
   };
 
@@ -314,6 +314,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
       batteryDisplay.className = "hud-value health-low";
       batteryFill.className = "battery-fill low";
@@ -350,6 +372,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
       const secs = (drone.dashCooldown / 60).toFixed(1);
       boostDisplay.textContent = `${secs}s`;
@@ -417,6 +461,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
         obstacles.push({
           kind: "platform",
@@ -494,6 +560,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
       // Electric Hazard
       obstacles.push({
@@ -551,9 +639,14 @@
     updateHUD();
     const hasNext = cfg.num < 5;
     nextLevelBtn.classList.toggle("hidden", !hasNext);
-    levelCompleteMsg.textContent = hasNext
-      ? `Sector 0${cfg.num} cleared! Sector 0${cfg.num + 1} is now unlocked.`
-      : "All 5 Sectors cleared! You are an elite Drone Dash pilot!";
+    if (!hasNext) {
+      spawnParticles(W * 0.3, H * 0.4, "#00f0ff", 30);
+      spawnParticles(W * 0.5, H * 0.3, "#ffb800", 30);
+      spawnParticles(W * 0.7, H * 0.4, "#00ff9d", 30);
+      levelCompleteMsg.textContent = "CONGRATULATIONS! You conquered the Final Sky Mission and mastered Drone Dash!";
+    } else {
+      levelCompleteMsg.textContent = `Sector 0${cfg.num} cleared! Sector 0${cfg.num + 1} is now unlocked.`;
+    }
     playTone(880, 0.25, "triangle", 0.15);
     levelCompleteOverlay.classList.add("active");
   }
@@ -791,6 +884,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
       drone.vy *= Math.pow(friction, dt);
     }
@@ -820,6 +935,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
       drone.vx *= Math.pow(friction, dt);
     }
@@ -983,6 +1120,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
           coins += 1;
           battery = Math.min(100, battery + 8);
@@ -1195,6 +1354,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
       ctx.fillStyle = env.building;
       for (const b of bgBuildings) {
@@ -1331,6 +1512,28 @@
         ctx.fillRect(cx - 6, H - 46, 6, 4);
         ctx.fillRect(cx + 6, H - 42, 6, 4);
       }
+    } else if (env.isFinalSky) {
+      // Floating islands & glowing portals
+      for (let i = 0; i < bgBuildings.length; i += 2) {
+        const b = bgBuildings[i];
+        const iy = H - b.h * 0.9;
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.roundRect(b.x, iy, b.w + 24, 18, 8);
+        ctx.fill();
+        ctx.fillStyle = "#00f0ff";
+        ctx.fillRect(b.x + 6, iy, b.w + 12, 3);
+      }
+      // Glowing portal in the distance
+      ctx.save();
+      ctx.strokeStyle = "#c084fc";
+      ctx.shadowColor = "#c084fc";
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(W - 90, H / 2, 22, 48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else {
         ctx.beginPath();
         ctx.arc(c.x, c.y, pulseR, 0, Math.PI * 2);
@@ -1396,6 +1599,26 @@
       // Dust storm reduced visibility haze
       ctx.fillStyle = `rgba(217, 119, 6, ${0.18 + Math.sin(frameCount * 0.04) * 0.06})`;
       ctx.fillRect(0, 0, W, H);
+    }
+
+    if (state === "playing" && currentLevel === "level5" && score > 650) {
+      // Final Boss-style Omega Core Guardian
+      const bossY = H / 2 + Math.sin(frameCount * 0.05) * 120;
+      ctx.save();
+      ctx.fillStyle = "#3b0764";
+      ctx.strokeStyle = "#ff2a85";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#ff2a85";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(W - 75, bossY, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffb800";
+      ctx.beginPath();
+      ctx.arc(W - 85, bossY, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     if (damageFlash > 0) {
