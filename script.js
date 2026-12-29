@@ -64,8 +64,8 @@
       env: { skyTop: "#1e293b", skyBottom: "#475569", building: "#0f172a", isMountain: true },
     },
     level3: {
-      num: 3, label: "PULSE GRID", baseSpeed: 5.0, maxSpeed: 9.5, gapBase: 175, oscChance: 0.42, targetScore: 550,
-      env: { skyTop: "#041410", skyBottom: "#0b2e26", building: "#08221c" },
+      num: 3, label: "NEON CITY", baseSpeed: 5.2, maxSpeed: 9.8, gapBase: 152, oscChance: 0.48, targetScore: 550,
+      env: { skyTop: "#070312", skyBottom: "#1b0b3b", building: "#0e0621", isNeonCity: true },
     },
     level4: {
       num: 4, label: "HYPER VORTEX", baseSpeed: 5.6, maxSpeed: 10.5, gapBase: 165, oscChance: 0.55, targetScore: 700,
@@ -365,6 +365,17 @@
           passed: false,
         });
       }
+    } else if (currentLevel === "level3" && Math.random() < 0.35) {
+      // Moving Traffic (fast cyber-vehicle)
+      obstacles.push({
+        kind: "traffic",
+        x: W + 60,
+        y: 80 + Math.random() * (H - 160),
+        w: 58,
+        h: 22,
+        vx: 2.6 + Math.random() * 1.8,
+        passed: false,
+      });
     } else if (roll < 0.42) {
       // Laser Gate
       obstacles.push({
@@ -779,6 +790,14 @@
         }
         hit = drone.x + r > ob.x && drone.x - r < ob.x + ob.w &&
               drone.y + r > ob.y && drone.y - r < ob.y + ob.h;
+      } else if (ob.kind === "traffic") {
+        ob.x -= ob.vx * dt;
+        if (!ob.passed && ob.x + ob.w < drone.x) {
+          ob.passed = true;
+          score += 15;
+        }
+        hit = drone.x + r > ob.x && drone.x - r < ob.x + ob.w &&
+              drone.y + r > ob.y && drone.y - r < ob.y + ob.h;
       } else if (ob.kind === "electric") {
         ob.pulse += 0.16 * dt;
         if (!ob.passed && ob.x < drone.x) {
@@ -1007,6 +1026,17 @@
       ctx.fillStyle = env.building;
       for (const b of bgBuildings) {
         ctx.fillRect(b.x, H - b.h, b.w, b.h);
+        if (env.isNeonCity) {
+          ctx.fillStyle = "rgba(0, 240, 255, 0.25)";
+          ctx.fillRect(b.x + 6, H - b.h + 12, b.w - 12, 4);
+          ctx.fillStyle = "rgba(255, 42, 133, 0.25)";
+          ctx.fillRect(b.x + 6, H - b.h + 26, b.w - 12, 4);
+          ctx.fillStyle = env.building;
+        }
+      }
+      if (env.isNeonCity) {
+        ctx.fillStyle = "rgba(0, 240, 255, 0.35)";
+        ctx.fillRect(0, H - 8, W, 8);
       }
 
       if (env.isDay) {
@@ -1062,6 +1092,16 @@
         ctx.lineWidth = 2;
         ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
         ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.restore();
+      } else if (ob.kind === "traffic") {
+        ctx.save();
+        ctx.fillStyle = "#1f1038";
+        ctx.strokeStyle = "#00f0ff";
+        ctx.lineWidth = 2;
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillRect(ob.x + ob.w - 8, ob.y + 5, 6, ob.h - 10);
         ctx.restore();
       } else if (ob.kind === "electric") {
         const pr = ob.r + Math.sin(ob.pulse) * 3;
