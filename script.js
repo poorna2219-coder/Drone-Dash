@@ -1811,13 +1811,17 @@
   }
 
   function loop(timestamp) {
+    requestAnimationFrame(loop);
     if (!lastTime) lastTime = timestamp;
-    const dt = Math.min(2, (timestamp - lastTime) / 16.667);
+    const dt = Math.min(2, Math.max(0.016, (timestamp - lastTime) / 16.667));
     lastTime = timestamp;
 
-    update(dt);
-    draw();
-    requestAnimationFrame(loop);
+    try {
+      update(dt);
+      draw();
+    } catch (err) {
+      console.error("Drone Dash loop error:", err);
+    }
   }
 
   initBackground();
